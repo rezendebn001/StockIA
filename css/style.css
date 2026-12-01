@@ -561,3 +561,29 @@ input[type="file"]{
   background:#fffdf7; border:1px solid var(--line-strong); border-radius: var(--radius);
   padding:11px 12px;
 }
+
+/* ---------- ANÁLISE DE ESTOQUE COM IA (Etapa 5) ---------- */
+.analise-ia{ margin-top:22px; padding-top:18px; border-top:1px dashed var(--line-strong); }
+.analise-topo{ display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+.analise-topo .card-title{ margin:0; }
+.report-btn:disabled{ opacity:.6; cursor:wait; }
+.analise-resumo{ font-size:14.5px; line-height:1.55; margin:14px 0 10px; }
+.analise-lista{ margin:0; padding-left:20px; }
+.analise-lista li{ padding:10px 0; border-top:1px dashed var(--line); }
+.analise-lista li:first-child{ border-top:none; }
+.analise-item-topo{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-family:'Oswald', sans-serif; font-size:15px; }
+.analise-item-topo .badge{
+  display:inline-block; padding:1px 7px; border-radius:3px;
+  font-family:'Space Mono', monospace; font-weight:700; font-size:10.5px;
+}
+.analise-qtd{ font-family:'Space Mono', monospace; font-size:12px; color: var(--ink-soft); }
+.analise-justificativa{ font-size:13.5px; margin-top:4px; line-height:1.5; }
+.analise-atual{ font-family:'Space Mono', monospace; font-size:11.5px; color: var(--ink-soft); }
+.analise-aviso{
+  background: var(--blue-bg); color: var(--blue); border-radius:3px;
+  padding:8px 12px; font-size:12.5px; line-height:1.5; margin:14px 0 0;
+}
+.analise-desatualizada{
+  background: var(--gold-bg); color: var(--gold); border-radius:3px;
+  padding:8px 12px; font-size:12.5px; margin:8px 0 0;
+}

@@ -114,6 +114,9 @@ function atualizarTelaEstoque(idDestacado){
   renderProdutos();
   if (idDestacado) flashProduto(idDestacado);
   atualizarRelatorioSeAberto();
+  // Se já existe uma análise da IA, ela foi feita com o estoque antigo.
+  const avisoDesatualizada = document.getElementById('analise-desatualizada');
+  if (avisoDesatualizada) avisoDesatualizada.hidden = false;
 }
 
 function printReceipt(lines){
@@ -687,6 +690,74 @@ document.getElementById('btn-report').addEventListener('click', () => {
   if (!reportPanel.classList.contains('open')) return;
   const resumo = atualizarRelatorio();
   registrarHistorico("RELATÓRIO", "", resumo, "info");
+});
+
+/* ---- Análise de estoque com IA (Groq) ---- */
+const ROTULOS_ACAO = {
+  REPOR_URGENTE: { texto: "Repor urgente", classe: "esgotado" },  // vermelho
+  REPOR:         { texto: "Repor",         classe: "baixo" },     // dourado
+  MONITORAR:     { texto: "Monitorar",     classe: "saida" },     // azul
+};
+const areaAnalise = document.getElementById('analise-ia-resultado');
+const botaoAnalise = document.getElementById('btn-analise-ia');
+
+function renderAnaliseIA(analise){
+  const hora = analise.geradaEm.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  const itens = analise.recomendacoes.map(r => {
+    const rotulo = ROTULOS_ACAO[r.acao];
+    return `
+      <li>
+        <div class="analise-item-topo">
+          <strong>${escaparHTML(r.produto.nome)}</strong>
+          <span class="badge ${rotulo.classe}">${rotulo.texto.toUpperCase()}</span>
+          ${r.quantidadeSugerida ? `<span class="analise-qtd">sugestão: comprar ${r.quantidadeSugerida} un</span>` : ""}
+        </div>
+        <div class="analise-justificativa">${escaparHTML(r.justificativa)}
+          <span class="analise-atual">(atual: ${r.produto.quantidade} un · mínimo: ${r.produto.estoque_minimo})</span>
+        </div>
+      </li>`;
+  }).join("");
+
+  areaAnalise.innerHTML = `
+    <p class="analise-resumo">${escaparHTML(analise.resumo)}</p>
+    ${itens ? `<ol class="analise-lista">${itens}</ol>` : `<p class="hint">A IA não indicou nenhum produto que precise de ação.</p>`}
+    ${analise.descartadas ? `<p class="hint">${analise.descartadas} sugestão(ões) da IA descartada(s) por citar produtos inexistentes ou dados inválidos.</p>` : ""}
+    <p class="analise-aviso">🤖 Análise gerada por IA (${MODELO_TEXTO}) às ${hora}. São sugestões: confira antes de fazer pedidos aos fornecedores. Nenhuma alteração é feita no estoque.</p>
+    <p class="analise-desatualizada" id="analise-desatualizada" hidden>⚠ O estoque mudou depois desta análise. Gere novamente para atualizar.</p>
+  `;
+}
+
+function mostrarErroAnalise(mensagem){
+  const p = document.createElement('p');
+  p.className = "form-msg erro";
+  p.textContent = `[ERRO] ${mensagem}`;
+  areaAnalise.replaceChildren(p);
+}
+
+botaoAnalise.addEventListener('click', async () => {
+  if (!temChave("groq")){
+    mostrarErroAnalise("A análise com IA precisa da chave do Groq (painel “00 Chaves de API”).");
+    return;
+  }
+  botaoAnalise.disabled = true;
+  botaoAnalise.textContent = "Analisando…";
+  areaAnalise.innerHTML = `<p class="hint">Enviando a situação do estoque ao Groq para análise…</p>`;
+  try {
+    const analise = await analisarEstoqueComIA();
+    registrarValidacaoChave("groq", true);
+    renderAnaliseIA(analise);
+    registrarHistorico("RELATÓRIO", "Análise com IA",
+      `${analise.recomendacoes.length} recomendação(ões). ${analise.resumo}`, "info");
+  } catch (erro){
+    console.warn("StockAI · análise com IA:", erro.codigo || erro.name, erro.detalheTecnico || erro.message);
+    if (erro.codigo === "chave_invalida") registrarValidacaoChave("groq", false);
+    const mensagem = mensagemErroIA(erro);
+    mostrarErroAnalise(mensagem);
+    registrarHistorico("RELATÓRIO", "Análise com IA", `Falha na IA: ${mensagem}`, "erro");
+  } finally {
+    botaoAnalise.disabled = false;
+    botaoAnalise.textContent = "Gerar análise com IA";
+  }
 });
 
 /* ---- Cadastro de produto ---- */

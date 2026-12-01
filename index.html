@@ -192,8 +192,19 @@
   <!-- REPORT -->
   <section class="card report-panel" id="report-panel">
     <h3 class="card-title"><span class="num">R</span> Relatório inteligente</h3>
+    <p class="hint">Indicadores calculados pelo próprio sistema (sem IA).</p>
     <div class="report-grid" id="report-grid"></div>
     <div class="critical-box" id="critical-box"></div>
+
+    <!-- ANÁLISE COM IA (Sprint 3) -->
+    <div class="analise-ia">
+      <div class="analise-topo">
+        <h4 class="card-title"><span class="num">IA</span> Análise e recomendações</h4>
+        <button type="button" class="report-btn" id="btn-analise-ia">Gerar análise com IA</button>
+      </div>
+      <p class="hint">Usa IA (Groq). Envia ao provedor o nome, a quantidade e o estoque mínimo de cada produto. As recomendações são apenas sugestões e não alteram o estoque.</p>
+      <div id="analise-ia-resultado"></div>
+    </div>
   </section>
 
   <!-- HISTÓRICO DA SESSÃO (Sprint 3) -->
@@ -222,6 +233,7 @@
 <script src="js/gravador.js"></script>      <!-- gravação pelo microfone -->
 <script src="js/ia-imagem.js"></script>     <!-- IA 3: imagem (Google Gemini) -->
 <script src="js/imagem.js"></script>        <!-- escolha e preparo da foto -->
+<script src="js/ia-relatorio.js"></script>  <!-- análise de estoque (usa a IA de texto) -->
 
 <script src="js/interface.js"></script>     <!-- tela e eventos -->
 

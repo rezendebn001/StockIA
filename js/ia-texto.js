@@ -61,6 +61,17 @@ async function interpretarFraseComIA(frase){
     id: p.id, nome: p.nome, categoria: p.categoria, cor: p.cor, tamanho: p.tamanho,
   }));
 
+  // A frase vai dentro de um JSON, separada das instruções (dificulta "prompt injection")
+  const respostaJSON = await chamarGroqJSON(PROMPT_TEXTO, { catalogo, frase });
+  return validarRespostaTexto(respostaJSON);
+}
+
+/* Chamada ao modelo de texto do Groq pedindo resposta em JSON.
+   Reutilizada pela interpretação de frases e pela análise de estoque
+   (ia-relatorio.js), para não duplicar código. */
+async function chamarGroqJSON(promptSistema, dadosUsuario, limiteTokens = 1500){
+  if (!temChave("groq")) throw new ErroIA("sem_chave");
+
   const dados = await requisicaoIA(GROQ_URL_CHAT, {
     method: "POST",
     headers: {
@@ -70,14 +81,13 @@ async function interpretarFraseComIA(frase){
     body: JSON.stringify({
       model: MODELO_TEXTO,
       messages: [
-        { role: "system", content: PROMPT_TEXTO },
-        // A frase vai dentro de um JSON, separada das instruções (dificulta "prompt injection")
-        { role: "user", content: JSON.stringify({ catalogo, frase }) },
+        { role: "system", content: promptSistema },
+        { role: "user", content: JSON.stringify(dadosUsuario) },
       ],
       response_format: { type: "json_object" },  // pede ao Groq que responda em JSON válido
       temperature: 0.2,                           // baixa = respostas mais consistentes
       reasoning_effort: "low",                    // raciocínio curto = resposta mais rápida
-      max_completion_tokens: 1500,
+      max_completion_tokens: limiteTokens,
     }),
   });
 
@@ -85,13 +95,11 @@ async function interpretarFraseComIA(frase){
   const conteudo = dados?.choices?.[0]?.message?.content;
   if (!conteudo || !conteudo.trim()) throw new ErroIA("resposta_vazia");
 
-  let respostaJSON;
   try {
-    respostaJSON = JSON.parse(conteudo);
+    return JSON.parse(conteudo);
   } catch (erro){
     throw new ErroIA("resposta_invalida", "a IA não devolveu um JSON válido");
   }
-  return validarRespostaTexto(respostaJSON);
 }
 
 /* NUNCA confiamos cegamente na IA: cada campo é conferido.
