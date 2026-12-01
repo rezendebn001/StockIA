@@ -23,9 +23,11 @@ const chavesAPI = {
 // Formato esperado de cada chave. Serve apenas para avisar sobre
 // erros de digitação; a validação real acontece quando o provedor
 // responde (a partir da Etapa 2).
+// Desde 28/05/2026 o Google AI Studio gera chaves no formato novo "AQ."
+// (as antigas "AIza" deixaram de ser aceitas pela API em set/2026).
 const FORMATO_CHAVES = {
-  groq:   { prefixo: "gsk_", tamanhoMinimo: 30 },
-  gemini: { prefixo: "AIza", tamanhoMinimo: 30 },
+  groq:   { prefixos: ["gsk_"], tamanhoMinimo: 30 },
+  gemini: { prefixos: ["AQ.", "AIza"], tamanhoMinimo: 30 },
 };
 
 // Resultado do último uso real de cada chave:
@@ -73,7 +75,8 @@ function situacaoDaChave(provedor){
   }
   if (validacaoChaves[provedor] === false) return { classe: "erro", texto: "Recusada pelo provedor" };
   if (validacaoChaves[provedor] === true) return { classe: "ok", texto: "Funcionando" };
-  if (!chave.startsWith(formato.prefixo) || chave.length < formato.tamanhoMinimo){
+  const prefixoConhecido = formato.prefixos.some(prefixo => chave.startsWith(prefixo));
+  if (!prefixoConhecido || chave.length < formato.tamanhoMinimo){
     // É só um alerta: provedores mudam o formato das chaves. A chave será testada mesmo assim.
     return { classe: "alerta", texto: "Formato diferente do comum — será testada no primeiro uso" };
   }
