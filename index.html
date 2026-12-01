@@ -24,6 +24,14 @@
     </div>
   </header>
 
+  <!-- AVISO GERAL DE TRANSPARÊNCIA (Sprint 3) -->
+  <div class="aviso-ia-geral" role="note">
+    <strong>🤖 Este sistema usa inteligência artificial.</strong>
+    Frases, áudios e fotos podem ser enviados a provedores externos (Groq e Google).
+    Os resultados podem conter erros: toda alteração no estoque exige a sua confirmação.
+    <a href="#sobre-ia">Saiba mais sobre a IA no StockAI</a>
+  </div>
+
   <!-- CONFIGURAÇÃO DAS CHAVES DE API (Sprint 3) -->
   <details class="card config-card" id="config-card" open>
     <summary class="card-title"><span class="num">00</span> Chaves de API <span class="config-resumo" id="config-resumo"></span></summary>
@@ -217,12 +225,73 @@
     <ul class="historico-lista" id="historico-lista"></ul>
   </section>
 
+  <!-- SOBRE A IA: TRANSPARÊNCIA E MAPA DE RISCOS (Sprint 3) -->
+  <details class="card sobre-ia" id="sobre-ia">
+    <summary class="card-title"><span class="num">?</span> Sobre a IA no StockAI — usos, dados e riscos</summary>
+
+    <h4 class="sobre-subtitulo">Para que a IA é usada</h4>
+    <p>A IA ajuda <strong>apenas</strong> a controlar o estoque: entender frases e falas sobre movimentações, reconhecer produtos em fotos e sugerir reposições. Pedidos fora desse escopo são recusados. A IA é uma assistente: <strong>a decisão final é sempre de uma pessoa</strong>.</p>
+
+    <h4 class="sobre-subtitulo">Mapa de riscos por serviço</h4>
+    <div class="tabela-rolagem">
+      <table class="tabela-riscos">
+        <thead>
+          <tr><th>Função</th><th>Serviço</th><th>O que é enviado</th><th>Principais riscos</th><th>Como o StockAI reduz o risco</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Entender frases</td>
+            <td>Groq · gpt-oss-120b</td>
+            <td>A frase e o catálogo (nome, categoria, cor, tamanho) — sem quantidades</td>
+            <td>Alucinação (produto ou quantidade errados); frases tentando manipular a IA; dados pessoais digitados</td>
+            <td>Resposta validada pelo código; recusa fora do escopo; frase tratada só como dado; alerta de dados pessoais; confirmação humana</td>
+          </tr>
+          <tr>
+            <td>Entender a voz</td>
+            <td>Groq · whisper-large-v3-turbo</td>
+            <td>O áudio gravado e os nomes dos produtos</td>
+            <td>Erros com sotaques, ruído ou fala rápida (viés); “alucinar” frases em silêncio; a voz é um dado pessoal</td>
+            <td>Transcrição exibida para conferência; dados pessoais removidos antes da IA de texto; áudio não é guardado; confirmação humana</td>
+          </tr>
+          <tr>
+            <td>Reconhecer fotos</td>
+            <td>Google · gemini-3.5-flash-lite</td>
+            <td>A foto reduzida e sem metadados (sem GPS) e o catálogo sem quantidades</td>
+            <td>Identificação errada por luz, ângulo ou peças parecidas; fotos com pessoas; no plano gratuito, o Google pode usar o conteúdo para melhorar seus produtos</td>
+            <td>Metadados removidos; recusa de fotos sem mercadoria; instrução para não descrever pessoas; confiança declarada; cadastro só após revisão; confirmação humana</td>
+          </tr>
+          <tr>
+            <td>Analisar o estoque</td>
+            <td>Groq · gpt-oss-120b</td>
+            <td>Nome, quantidade e estoque mínimo de cada produto (informação comercial)</td>
+            <td>Sugestões irreais ou com produtos inventados; dependência excessiva da IA</td>
+            <td>Contas feitas pelo sistema; sugestões inválidas descartadas; só roda com clique do usuário; não altera o estoque</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h4 class="sobre-subtitulo">Controles na interface</h4>
+    <ul class="sobre-lista">
+      <li><strong>Confirmação humana obrigatória</strong> antes de qualquer alteração no estoque.</li>
+      <li><strong>Alerta de dados pessoais</strong> (CPF, CNPJ, e-mail, telefone, cartão) antes de enviar uma frase.</li>
+      <li><strong>Aviso de IA em cada resultado</strong>, com o nome do modelo usado e a origem (IA, regras locais ou cálculo do sistema).</li>
+      <li><strong>Recusa de pedidos fora do escopo</strong> do estoque.</li>
+      <li><strong>Envio mínimo de dados</strong>: quantidades só vão para a IA na análise do relatório, e por escolha do usuário.</li>
+      <li><strong>Histórico sem chaves de API</strong> e com dados pessoais mascarados.</li>
+    </ul>
+
+    <h4 class="sobre-subtitulo">Vieses e limitações</h4>
+    <p>Os modelos foram treinados por terceiros e podem funcionar pior com sotaques regionais, gírias, fotos escuras ou produtos pouco comuns. A detecção de dados pessoais usa padrões e pode falhar em formatos incomuns. As chaves de API ficam visíveis para quem usa a página (F12), por isso devem ser de teste e com limite de uso.</p>
+  </details>
+
 </div>
 
 <footer>StockAI — versão acadêmica (Sprint 3). IA real em três modalidades: texto (Groq · gpt-oss-120b), voz (Groq · Whisper) e imagem (Google · Gemini). Toda alteração no estoque exige confirmação humana.</footer>
 
 <!-- Scripts: a ORDEM importa. Cada arquivo usa funções dos anteriores. -->
 <script src="js/utils.js"></script>         <!-- funções auxiliares (segurança, datas, armazenamento) -->
+<script src="js/privacidade.js"></script>   <!-- detecção de dados pessoais -->
 <script src="js/dados.js"></script>         <!-- produtos, cadastro e movimentações -->
 <script src="js/regras-locais.js"></script> <!-- regras da Sprint 1 (não é IA) -->
 <script src="js/config.js"></script>        <!-- chaves de API (somente em memória) -->

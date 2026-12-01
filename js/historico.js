@@ -28,13 +28,14 @@ if (!Array.isArray(historico)) historico = [];  // proteção contra dados corro
    entrada:   o que o usuário informou (frase, arquivo, produto...)
    resultado: o que aconteceu, em uma frase curta
    situacao:  "confirmado", "cancelado", "erro", "recusado" ou "info"
-   ATENÇÃO: nunca passe chaves de API nestes campos. */
+   ATENÇÃO: nunca passe chaves de API nestes campos.
+   Dados pessoais (CPF, e-mail, telefone...) são mascarados antes de salvar. */
 function registrarHistorico(origem, entrada, resultado, situacao){
   historico.unshift({                          // unshift = coloca no INÍCIO da lista
     data: new Date().toISOString(),
     origem: origem,
-    entrada: String(entrada || "").slice(0, 300),
-    resultado: String(resultado || "").slice(0, 300),
+    entrada: protegerDadosSensiveis(entrada).textoSeguro.slice(0, 300),
+    resultado: protegerDadosSensiveis(resultado).textoSeguro.slice(0, 300),
     situacao: SITUACOES[situacao] ? situacao : "info",
   });
   if (historico.length > LIMITE_HISTORICO) historico.length = LIMITE_HISTORICO;

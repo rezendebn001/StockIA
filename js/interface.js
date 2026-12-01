@@ -149,6 +149,7 @@ function aplicarResultado(resultado, origemLabel, entradaOriginal){
   ];
   // Entrada por voz: mostra o que o Whisper entendeu, para o usuário conferir.
   if (resultado.transcricao) linhas.push({ html: `Transcrição (Whisper): “${escaparHTML(resultado.transcricao)}”` });
+  if (resultado.avisoPrivacidade) linhas.push({ html: `🔒 ${escaparHTML(resultado.avisoPrivacidade)}`, cls: 'r-aviso' });
 
   // As IAs já devolvem o id do produto; as regras locais precisam procurar pelo nome.
   const veioDeIA = resultado.motor === "ia" || resultado.motor === "ia-imagem";
@@ -452,10 +453,18 @@ async function processarEntradaDeAudio(){
     registrarValidacaoChave("groq", true);
     if (transcricao.length > LIMITE_TEXTO) throw new ErroIA("audio_longo");
 
+    // Privacidade: se a pessoa falou um CPF, telefone etc., removemos ANTES da 2ª IA.
+    const protecao = protegerDadosSensiveis(transcricao);
+    transcricao = protecao.textoSeguro;
+    const avisoPrivacidade = protecao.encontrados.length
+      ? `Dados pessoais removidos da transcrição antes de enviar à IA de texto: ${protecao.encontrados.join(", ")}.`
+      : "";
+
     // 2ª IA: texto → movimentação
     mostrarCarregando("ÁUDIO", `Transcrição: “${escaparHTML(transcricao)}”<br>Interpretando com a IA de texto…`);
     const resultado = await interpretarFraseComIA(transcricao);
     resultado.transcricao = transcricao;
+    resultado.avisoPrivacidade = avisoPrivacidade;
     if (resultado.foraDoEscopo){
       mostrarRecusa("ÁUDIO", transcricao, resultado.motivoRecusa);
     } else {
@@ -605,6 +614,45 @@ function preencherCadastroComSugestao(analise){
   document.getElementById(analise.tamanho ? 'cad-minimo' : 'cad-tamanho').focus();
 }
 
+/* =======================================================
+   CONTROLE ÉTICO: ALERTA DE DADOS PESSOAIS
+   Nada é enviado à IA até o usuário escolher uma opção.
+   ======================================================= */
+function mostrarAlertaDadosPessoais(texto, protecao){
+  descartarPendente();
+  printReceipt([
+    { html: 'ATENÇÃO — POSSÍVEIS DADOS PESSOAIS', cls: 'r-title' },
+    { html: `Encontrado na frase: ${escaparHTML(protecao.encontrados.join(", "))}.` },
+    { html: 'Dados pessoais não são necessários para controlar o estoque e não devem ser enviados a serviços de IA externos. Nada foi enviado ainda.', cls: 'r-aviso' },
+    { html: `Versão sem os dados: “${escaparHTML(protecao.textoSeguro)}”` },
+  ]);
+
+  const acoes = document.createElement('div');
+  acoes.className = 'r-actions';
+  acoes.innerHTML = `
+    <button type="button" class="r-btn confirmar" id="btn-remover-dados">Remover os dados e continuar</button>
+    <button type="button" class="r-btn cancelar" id="btn-cancelar-envio">Cancelar</button>
+  `;
+  receipt.appendChild(acoes);
+
+  document.getElementById('btn-remover-dados').addEventListener('click', () => {
+    document.getElementById('texto-input').value = protecao.textoSeguro;
+    processarEntradaDeTexto(protecao.textoSeguro);
+  });
+  document.getElementById('btn-cancelar-envio').addEventListener('click', () => {
+    printReceipt([
+      { html: 'ENVIO CANCELADO', cls: 'r-title' },
+      { html: 'Nada foi enviado à IA. Reescreva a frase sem dados pessoais.', cls: 'r-empty' },
+    ]);
+    registrarHistorico("TEXTO", texto, `Envio cancelado: possíveis dados pessoais (${protecao.encontrados.join(", ")})`, "cancelado");
+  });
+}
+
+/* ---- Link "Saiba mais sobre a IA": abre o painel antes de rolar até ele ---- */
+document.querySelectorAll('a[href="#sobre-ia"]').forEach(link => {
+  link.addEventListener('click', () => { document.getElementById('sobre-ia').open = true; });
+});
+
 /* ---- Botão processar ---- */
 botaoProcessar.addEventListener('click', async () => {
   const activeTab = document.querySelector('.tab-btn.active').dataset.tab;
@@ -613,6 +661,12 @@ botaoProcessar.addEventListener('click', async () => {
     const texto = document.getElementById('texto-input').value.trim();
     if (!texto){ printReceipt([{ html:'Nenhum texto informado', cls:'r-title'}, {html:'Digite uma frase sobre o estoque para processar.', cls:'r-empty'}]); return; }
     if (texto.length > LIMITE_TEXTO){ printReceipt([{ html:'Texto muito longo', cls:'r-title'}, {html:`Use no máximo ${LIMITE_TEXTO} caracteres (atual: ${texto.length}).`, cls:'r-empty'}]); return; }
+    // Controle ético: procura dados pessoais ANTES de enviar qualquer coisa à IA.
+    const protecao = protegerDadosSensiveis(texto);
+    if (protecao.encontrados.length){
+      mostrarAlertaDadosPessoais(texto, protecao);
+      return;
+    }
     await processarEntradaDeTexto(texto);
   }
 
