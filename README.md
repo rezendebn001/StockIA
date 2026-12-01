@@ -167,7 +167,7 @@ Cerca de **260 verificações** executadas no Microsoft Edge (modo headless), co
 
 ## 13. Declaração de uso de IA no desenvolvimento
 
-Este projeto foi desenvolvido com apoio do **Claude Code (Anthropic)**, um assistente de programação com IA, atuando sob orientação da equipe e seguindo as regras do arquivo [`claude.md`](claude.md).
+Este projeto foi desenvolvido com apoio de um **assistente de programação com IA** (agente de código), atuando sob orientação da equipe e seguindo um documento de regras do projeto definido por ela (preservar o que já existia, não simular integrações, pedir aprovação antes de cada etapa e explicar cada decisão).
 
 **Onde a IA apoiou:**
 - Análise do código da Sprint 1 e diagnóstico em relação aos requisitos da Sprint 3.
