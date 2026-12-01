@@ -548,3 +548,16 @@ input[type="file"]{
 .audio-status.ok{ color: var(--green); }
 .audio-status.erro{ color: var(--rust); }
 .audio-status.gravando{ color: var(--rust); font-weight:600; }
+
+/* ---------- IA DE IMAGEM (Etapa 4) ---------- */
+.imagem-previa{
+  display:block; max-width:100%; max-height:240px; margin-top:12px;
+  border:1px solid var(--line); border-radius: var(--radius); background:#fffdf7;
+}
+.imagem-opcoes{ display:grid; grid-template-columns: 1fr 1fr; gap:0 12px; }
+@media (max-width:480px){ .imagem-opcoes{ grid-template-columns: 1fr; } }
+.campo-select{
+  width:100%; font-family:'Work Sans', sans-serif; font-size:14.5px; color: var(--ink);
+  background:#fffdf7; border:1px solid var(--line-strong); border-radius: var(--radius);
+  padding:11px 12px;
+}

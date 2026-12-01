@@ -86,17 +86,6 @@ function interpretarComRegrasLocais(texto){
   return { motor:"regras", ...entidades, movimentacao, sentimento, prioridade, confianca };
 }
 
-function analisarImagemIA(){
-  // Simulação fixa para fins de demonstração acadêmica.
-  // Será substituída pela IA de imagem (Gemini) na Etapa 4.
-  return {
-    motor:"simulado",
-    categoria:"Camiseta", cor:"Preta", tamanho:"M", produtoNome:"Camiseta Preta M",
-    quantidade:15, quantidadeEncontrada:true, movimentacao:"ENTRADA",
-    sentimento:"NEUTRO", prioridade:"MEDIA", confianca:94
-  };
-}
-
 function gerarRecomendacao(p){
   if (p.quantidade === 0) return "Realizar reposição imediatamente.";
   if (p.quantidade <= p.estoque_minimo) return "Considerar reposição deste produto.";

@@ -39,8 +39,19 @@ const DESCRICAO_MOVIMENTACAO = {
 const MOTORES = {
   ia:       `IA · GROQ`,
   regras:   `REGRAS LOCAIS (SEM IA)`,
-  simulado: `SIMULAÇÃO (SEM IA)`,
+  "ia-imagem": `IA · GEMINI`,
 };
+
+// Aviso de transparência exibido em todo resultado gerado por IA.
+function avisoIA(resultado){
+  if (resultado.motor === "ia-imagem"){
+    return `🤖 Identificação gerada por IA (${MODELO_IMAGEM}). Pode conter erros — confira o produto e a quantidade antes de confirmar.`;
+  }
+  if (resultado.transcricao){
+    return `🤖 Transcrição (${MODELO_AUDIO}) e interpretação (${MODELO_TEXTO}) geradas por IA. Podem conter erros — confira antes de confirmar.`;
+  }
+  return `🤖 Interpretação gerada por IA (${MODELO_TEXTO}). Pode conter erros — confira antes de confirmar.`;
+}
 
 function badgeClassMov(m){
   if (m === "ENTRADA") return "entrada";
@@ -136,29 +147,32 @@ function aplicarResultado(resultado, origemLabel, entradaOriginal){
   // Entrada por voz: mostra o que o Whisper entendeu, para o usuário conferir.
   if (resultado.transcricao) linhas.push({ html: `Transcrição (Whisper): “${escaparHTML(resultado.transcricao)}”` });
 
-  // A IA já devolve o id do produto; as regras locais precisam procurar pelo nome.
-  const produto = resultado.motor === "ia"
+  // As IAs já devolvem o id do produto; as regras locais precisam procurar pelo nome.
+  const veioDeIA = resultado.motor === "ia" || resultado.motor === "ia-imagem";
+  const produto = veioDeIA
     ? produtos.find(p => p.id === resultado.produtoId)
     : buscarProduto(resultado);
 
   if (resultado.produtoNome) linhas.push({ html: `Produto: ${escaparHTML(resultado.produtoNome)}` });
   else linhas.push({ html: `Produto: (não identificado)` });
-  if (resultado.quantidadeEncontrada) linhas.push({ html: `Quantidade: ${resultado.quantidade}` });
+  if (resultado.quantidadeEncontrada){
+    const origem = resultado.origemQuantidade ? ` (${resultado.origemQuantidade})` : "";
+    linhas.push({ html: `Quantidade: ${resultado.quantidade}${origem}` });
+  }
   linhas.push({ html: `Movimentação: <span class="badge ${badgeClassMov(resultado.movimentacao)}">${resultado.movimentacao}</span>` });
   if (resultado.categoria) linhas.push({ html: `Categoria: ${escaparHTML(resultado.categoria)}` });
   if (resultado.cor) linhas.push({ html: `Cor: ${escaparHTML(resultado.cor)}` });
   if (resultado.tamanho) linhas.push({ html: `Tamanho: ${escaparHTML(resultado.tamanho)}` });
-  linhas.push({ html: `Sentimento: <span class="badge ${badgeClassSent(resultado.sentimento)}">${resultado.sentimento}</span>` });
-  linhas.push({ html: `Prioridade: ${resultado.prioridade}` });
+  // Sentimento e prioridade só existem para frases (texto ou voz), não para fotos.
+  if (resultado.sentimento){
+    linhas.push({ html: `Sentimento: <span class="badge ${badgeClassSent(resultado.sentimento)}">${resultado.sentimento}</span>` });
+    linhas.push({ html: `Prioridade: ${resultado.prioridade}` });
+  }
+  if (resultado.confiancaDeclarada) linhas.push({ html: `Confiança declarada pela IA: ${resultado.confiancaDeclarada}` });
   // A "confiança" das regras é só uma pontuação de palavras encontradas, não uma probabilidade real.
   if (resultado.motor === "regras") linhas.push({ html: `Pontuação das regras: ${resultado.confianca}%` });
   if (resultado.explicacao) linhas.push({ html: `Explicação da IA: ${escaparHTML(resultado.explicacao)}` });
-  if (resultado.motor === "ia"){
-    const aviso = resultado.transcricao
-      ? `🤖 Transcrição (${MODELO_AUDIO}) e interpretação (${MODELO_TEXTO}) geradas por IA. Podem conter erros — confira antes de confirmar.`
-      : `🤖 Interpretação gerada por IA (${MODELO_TEXTO}). Pode conter erros — confira antes de confirmar.`;
-    linhas.push({ html: aviso, cls: 'r-ia-aviso' });
-  }
+  if (veioDeIA) linhas.push({ html: avisoIA(resultado), cls: 'r-ia-aviso' });
   linhas.push({ html: '', cls: 'r-divider' });
 
   // Mostra um erro no recibo e registra no histórico.
@@ -177,7 +191,7 @@ function aplicarResultado(resultado, origemLabel, entradaOriginal){
   }
 
   if (!produto){
-    return mostrarErro(resultado.motor === "ia"
+    return mostrarErro(veioDeIA
       ? "A IA não identificou com segurança um produto cadastrado. Confira a frase ou cadastre o produto em “+ Novo produto”."
       : "Produto não encontrado no estoque cadastrado.");
   }
@@ -456,6 +470,138 @@ async function processarEntradaDeAudio(){
   }
 }
 
+/* =======================================================
+   IA DE IMAGEM (Gemini) — fluxo na tela
+   ======================================================= */
+const ACOES_IMAGEM = {
+  IDENTIFICAR: "só identificar",
+  ENTRADA: "registrar entrada",
+  SAIDA: "registrar saída",
+};
+
+async function processarEntradaDeImagem(){
+  if (!imagemSelecionada){
+    printReceipt([
+      { html: 'Nenhuma foto informada', cls: 'r-title' },
+      { html: 'Escolha uma foto do produto.', cls: 'r-empty' },
+    ]);
+    return;
+  }
+
+  const acao = document.getElementById('imagem-acao').value;
+  const quantidadeDigitada = document.getElementById('imagem-quantidade').value.trim();
+  if (quantidadeDigitada && (!quantidadeValida(quantidadeDigitada) || Number(quantidadeDigitada) < 1)){
+    printReceipt([
+      { html: 'Quantidade inválida', cls: 'r-title' },
+      { html: `Informe um número inteiro entre 1 e ${LIMITE_QUANTIDADE}, ou deixe em branco para a IA contar.`, cls: 'r-empty' },
+    ]);
+    return;
+  }
+
+  if (!temChave("gemini")){
+    printReceipt([
+      { html: 'IMAGEM — IA NÃO CONFIGURADA', cls: 'r-title' },
+      { html: 'A análise de fotos precisa da chave do Google Gemini (painel “00 Chaves de API”).' },
+      { html: 'Não há alternativa sem IA para imagens: o StockAI não reconhece fotos sozinho.', cls: 'r-empty' },
+    ]);
+    return;
+  }
+
+  const entrada = `[foto: ${imagemSelecionada.nome}] ${ACOES_IMAGEM[acao]}`;
+  descartarPendente();
+  definirBotaoOcupado(true);
+  try {
+    mostrarCarregando("IMAGEM", "Enviando a foto ao Google Gemini para análise…");
+    const analise = await analisarImagemComIA(imagemSelecionada);
+    registrarValidacaoChave("gemini", true);
+
+    if (analise.foraDoEscopo){
+      mostrarRecusa("IMAGEM", entrada, analise.motivoRecusa);
+    } else if (acao === "IDENTIFICAR" || !analise.produto){
+      mostrarIdentificacao(analise, acao, entrada);
+    } else {
+      // Entrada ou saída de um produto reconhecido: vira proposta (com confirmação)
+      const quantidade = quantidadeDigitada ? Number(quantidadeDigitada) : analise.quantidadeVisivel;
+      aplicarResultado({
+        motor: "ia-imagem",
+        produtoId: analise.produto.id,
+        produtoNome: analise.produto.nome,
+        categoria: analise.produto.categoria,
+        cor: analise.produto.cor,
+        tamanho: analise.produto.tamanho,
+        quantidade: quantidade || 0,
+        quantidadeEncontrada: Boolean(quantidade),
+        origemQuantidade: quantidadeDigitada ? "informada por você" : "contada na foto pela IA",
+        movimentacao: acao,
+        explicacao: analise.descricao,
+        confiancaDeclarada: analise.confianca,
+      }, "IMAGEM", entrada);
+    }
+  } catch (erro){
+    console.warn("StockAI · IA de imagem:", erro.codigo || erro.name, erro.detalheTecnico || erro.message);
+    if (erro.codigo === "chave_invalida") registrarValidacaoChave("gemini", false);
+    mostrarErroIA("IMAGEM", entrada, erro, "IA DE IMAGEM");
+  } finally {
+    definirBotaoOcupado(false);
+  }
+}
+
+/* Mostra o que a IA viu na foto. Se o produto não estiver cadastrado,
+   oferece preencher o cadastro com os dados sugeridos (o usuário revisa). */
+function mostrarIdentificacao(analise, acao, entrada){
+  const linhas = [
+    { html: `IMAGEM — ${MOTORES["ia-imagem"]}`, cls: 'r-title' },
+    { html: `Descrição da IA: ${escaparHTML(analise.descricao || "(sem descrição)")}` },
+  ];
+  if (analise.categoria) linhas.push({ html: `Categoria: ${escaparHTML(analise.categoria)}` });
+  if (analise.cor) linhas.push({ html: `Cor: ${escaparHTML(analise.cor)}` });
+  linhas.push({ html: `Tamanho: ${analise.tamanho ? escaparHTML(analise.tamanho) : "(não visível na foto)"}` });
+  linhas.push({ html: `Unidades visíveis: ${analise.quantidadeVisivel ?? "(não foi possível contar)"}` });
+  linhas.push({ html: `Confiança declarada pela IA: ${analise.confianca}` });
+  linhas.push({ html: avisoIA({ motor: "ia-imagem" }), cls: 'r-ia-aviso' });
+  linhas.push({ html: '', cls: 'r-divider' });
+
+  const produto = analise.produto;
+  if (produto){
+    linhas.push({ html: `PRODUTO CORRESPONDENTE`, cls: 'r-title' });
+    linhas.push({ html: `${escaparHTML(produto.nome)}: ${produto.quantidade} un` });
+    linhas.push({ html: linhaStatus(produto) });
+    printReceipt(linhas);
+    flashProduto(produto.id);
+    registrarHistorico("IMAGEM", entrada, `Identificado: ${produto.nome} (confiança ${analise.confianca})`, "info");
+    return;
+  }
+
+  const sugestao = [analise.categoria, analise.cor, analise.tamanho].filter(Boolean).join(" ") || "produto desconhecido";
+  linhas.push({ html: `PRODUTO NÃO CADASTRADO`, cls: 'r-title' });
+  linhas.push({ html: `Nenhum produto do estoque corresponde à foto com segurança.` });
+  if (acao !== "IDENTIFICAR"){
+    linhas.push({ html: `[ERRO] Não é possível ${ACOES_IMAGEM[acao]} de um produto que não está cadastrado.` });
+  }
+  printReceipt(linhas);
+
+  const acoes = document.createElement('div');
+  acoes.className = 'r-actions';
+  acoes.innerHTML = `<button type="button" class="r-btn cancelar" id="btn-cadastrar-sugestao">Cadastrar com estes dados</button>`;
+  receipt.appendChild(acoes);
+  document.getElementById('btn-cadastrar-sugestao').addEventListener('click', () => preencherCadastroComSugestao(analise));
+
+  registrarHistorico("IMAGEM", entrada, `Não cadastrado. Sugestão da IA: ${sugestao}`, acao === "IDENTIFICAR" ? "info" : "erro");
+}
+
+/* Abre o cadastro já preenchido com a sugestão da IA. Nada é salvo
+   até o usuário revisar e clicar em "Cadastrar produto". */
+function preencherCadastroComSugestao(analise){
+  cadastroPanel.classList.add('open');
+  document.getElementById('cad-categoria').value = analise.categoria || "";
+  document.getElementById('cad-cor').value = analise.cor || "";
+  document.getElementById('cad-tamanho').value = analise.tamanho || "";
+  document.getElementById('cad-quantidade').value = analise.quantidadeVisivel ?? "";
+  mostrarMensagemCadastro("Dados sugeridos pela IA a partir da foto. Confira (principalmente o tamanho) antes de cadastrar.", "ok");
+  cadastroPanel.scrollIntoView({ behavior: "smooth", block: "center" });
+  document.getElementById(analise.tamanho ? 'cad-minimo' : 'cad-tamanho').focus();
+}
+
 /* ---- Botão processar ---- */
 botaoProcessar.addEventListener('click', async () => {
   const activeTab = document.querySelector('.tab-btn.active').dataset.tab;
@@ -472,10 +618,7 @@ botaoProcessar.addEventListener('click', async () => {
   }
 
   if (activeTab === 'imagem'){
-    const caminho = document.getElementById('imagem-caminho').value.trim();
-    if (!caminho){ printReceipt([{ html:'Nenhum arquivo informado', cls:'r-title'}, {html:'Informe o caminho da imagem.', cls:'r-empty'}]); return; }
-    const resultado = analisarImagemIA();
-    aplicarResultado(resultado, "IMAGEM", caminho);
+    await processarEntradaDeImagem();
   }
 
   if (activeTab === 'consulta'){

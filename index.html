@@ -102,9 +102,25 @@
 
       <!-- IMAGEM -->
       <div class="tab-panel" id="panel-imagem" style="display:none">
-        <label class="field-label" for="imagem-caminho">Caminho do arquivo de imagem</label>
-        <input type="text" id="imagem-caminho" placeholder="estoque.jpg">
-        <p class="hint">Em produção, esta etapa chamaria uma API de Visão Computacional. Aqui o resultado é simulado.</p>
+        <label class="field-label" for="imagem-arquivo">Foto do produto</label>
+        <input type="file" id="imagem-arquivo" accept="image/jpeg,image/png,image/webp">
+        <img id="imagem-previa" class="imagem-previa" alt="Prévia da foto que será enviada à IA" hidden>
+        <p class="audio-status" id="imagem-status" role="status"></p>
+        <div class="imagem-opcoes">
+          <div>
+            <label class="field-label" for="imagem-acao">O que fazer</label>
+            <select id="imagem-acao" class="campo-select">
+              <option value="IDENTIFICAR">Só identificar o produto</option>
+              <option value="ENTRADA">Registrar entrada</option>
+              <option value="SAIDA">Registrar saída</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label" for="imagem-quantidade">Quantidade (opcional)</label>
+            <input type="number" id="imagem-quantidade" min="1" max="100000" step="1" placeholder="a IA conta na foto">
+          </div>
+        </div>
+        <p class="hint">Usa IA (Google Gemini). A foto é reduzida, perde os metadados (como a localização GPS) e é enviada ao Google com a lista de produtos (sem quantidades). No plano gratuito, o Google pode usar o conteúdo para melhorar seus produtos. Fotografe só o produto — sem pessoas, documentos ou dados pessoais.</p>
       </div>
 
       <!-- CONSULTA -->
@@ -192,7 +208,7 @@
 
 </div>
 
-<footer>StockAI — versão acadêmica (Sprint 3). Texto e áudio: IA real via Groq quando há chave (texto também pode usar regras locais, sem IA). Imagem: ainda simulada (próxima etapa).</footer>
+<footer>StockAI — versão acadêmica (Sprint 3). IA real em três modalidades: texto (Groq · gpt-oss-120b), voz (Groq · Whisper) e imagem (Google · Gemini). Toda alteração no estoque exige confirmação humana.</footer>
 
 <!-- Scripts: a ORDEM importa. Cada arquivo usa funções dos anteriores. -->
 <script src="js/utils.js"></script>         <!-- funções auxiliares (segurança, datas, armazenamento) -->
@@ -204,6 +220,8 @@
 <script src="js/ia-texto.js"></script>      <!-- IA 1: texto (Groq) -->
 <script src="js/ia-audio.js"></script>      <!-- IA 2: áudio (Groq Whisper) -->
 <script src="js/gravador.js"></script>      <!-- gravação pelo microfone -->
+<script src="js/ia-imagem.js"></script>     <!-- IA 3: imagem (Google Gemini) -->
+<script src="js/imagem.js"></script>        <!-- escolha e preparo da foto -->
 
 <script src="js/interface.js"></script>     <!-- tela e eventos -->
 
