@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StockAI — Controle Inteligente de Estoque</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Space+Mono:wght@400;700&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper: #efe7d6;
+    --paper-dim: #e6dcc4;
+    --paper-card: #f6f0e2;
+    --line: #c9bb98;
+    --line-strong: #a8996f;
+    --ink: #23283a;
+    --ink-soft: #5b5f70;
+    --green: #3f6c4e;
+    --green-bg: #e3ead9;
+    --gold: #a8761f;
+    --gold-bg: #f1e5c8;
+    --rust: #a83a30;
+    --rust-bg: #f1ddd4;
+    --blue: #2e5c8a;
+    --blue-bg: #dfe7ef;
+    --radius: 3px;
+    --shadow: 0 1px 0 rgba(35,40,58,0.06), 0 6px 16px -10px rgba(35,40,58,0.35);
+  }
+
+  *{ box-sizing:border-box; }
+  html{ -webkit-font-smoothing:antialiased; }
+
+  body{
+    margin:0;
+    background:
+      radial-gradient(1200px 600px at 10% -10%, rgba(255,255,255,0.35), transparent 60%),
+      var(--paper);
+    color:var(--ink);
+    font-family:'Work Sans', sans-serif;
+    min-height:100vh;
+    padding: 28px 20px 80px;
+  }
+
+  .wrap{ max-width: 1180px; margin: 0 auto; }
+
+  /* ---------- HEADER: etiqueta de couro/tecido carimbada ---------- */
+  .tag-header{
+    position:relative;
+    background: var(--ink);
+    color: var(--paper-card);
+    border-radius: 6px;
+    padding: 28px 32px 24px;
+    box-shadow: var(--shadow);
+    overflow:hidden;
+    margin-bottom: 22px;
+  }
+  .tag-header::before{
+    content:"";
+    position:absolute; inset:0;
+    background-image: repeating-linear-gradient(135deg, rgba(255,255,255,0.025) 0 2px, transparent 2px 6px);
+    pointer-events:none;
+  }
+  .tag-header .eyebrow{
+    font-family:'Space Mono', monospace;
+    font-size:11px;
+    letter-spacing:.16em;
+    text-transform:uppercase;
+    color:#c9b98a;
+    display:flex; align-items:center; gap:10px;
+  }
+  .tag-header .eyebrow .dot{
+    width:6px; height:6px; border-radius:50%; background:#7fae87;
+    box-shadow:0 0 0 3px rgba(127,174,135,0.18);
+  }
+  .tag-header h1{
+    font-family:'Oswald', sans-serif;
+    font-weight:600;
+    text-transform:uppercase;
+    letter-spacing:.02em;
+    font-size: clamp(28px, 4vw, 42px);
+    margin: 10px 0 4px;
+  }
+  .tag-header p.sub{
+    font-family:'Work Sans', sans-serif;
+    color:#b9b6c9;
+    font-size:14.5px;
+    margin:0 0 18px;
+    max-width:520px;
+  }
+  .pipeline{
+    display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+    font-family:'Space Mono', monospace; font-size:12px; letter-spacing:.04em;
+  }
+  .pipeline .step{
+    border:1px solid rgba(255,255,255,0.18);
+    padding:6px 12px;
+    border-radius: 999px;
+    color:#e8e3d2;
+    background: rgba(255,255,255,0.03);
+  }
+  .pipeline .arrow{ color:#7fae87; font-weight:700; }
+
+  /* ---------- LAYOUT ---------- */
+  .grid{
+    display:grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    align-items:start;
+  }
+  @media (max-width: 880px){ .grid{ grid-template-columns: 1fr; } }
+
+  .card{
+    background: var(--paper-card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+  }
+
+  /* ---------- INPUT CARD ---------- */
+  .input-card{ padding: 22px 22px 20px; }
+  .card-title{
+    font-family:'Oswald', sans-serif;
+    text-transform:uppercase;
+    letter-spacing:.03em;
+    font-size:15px;
+    font-weight:600;
+    color:var(--ink);
+    display:flex; align-items:center; gap:8px;
+    margin: 0 0 14px;
+  }
+  .card-title .num{
+    font-family:'Space Mono', monospace;
+    font-size:11px;
+    color:var(--paper-card);
+    background:var(--ink);
+    border-radius:3px;
+    padding:2px 6px;
+  }
+
+  .tabs{
+    display:flex; gap:6px; margin-bottom:16px; flex-wrap:wrap;
+    border-bottom:1px dashed var(--line-strong);
+    padding-bottom:14px;
+  }
+  .tab-btn{
+    font-family:'Space Mono', monospace;
+    font-size:11.5px;
+    letter-spacing:.03em;
+    text-transform:uppercase;
+    padding:8px 12px;
+    border:1px solid var(--line-strong);
+    background:var(--paper-dim);
+    color:var(--ink-soft);
+    border-radius: 999px;
+    cursor:pointer;
+    transition: background .15s ease, color .15s ease, border-color .15s ease;
+  }
+  .tab-btn:hover{ border-color: var(--ink-soft); }
+  .tab-btn.active{
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--paper-card);
+  }
+  .tab-btn:focus-visible, button:focus-visible, textarea:focus-visible, input:focus-visible{
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
+  }
+
+  .field-label{
+    font-family:'Space Mono', monospace;
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:.06em;
+    color:var(--ink-soft);
+    display:block;
+    margin: 14px 0 6px;
+  }
+  textarea, input[type="text"]{
+    width:100%;
+    font-family:'Work Sans', sans-serif;
+    font-size:14.5px;
+    color:var(--ink);
+    background:#fffdf7;
+    border:1px solid var(--line-strong);
+    border-radius: var(--radius);
+    padding:11px 12px;
+    resize:vertical;
+    line-height:1.45;
+  }
+  textarea::placeholder, input::placeholder{ color:#a8a4b4; }
+
+  .hint{
+    font-size:12.5px;
+    color:var(--ink-soft);
+    margin-top:6px;
+    font-style:italic;
+  }
+
+  .example-chip{
+    display:inline-block;
+    font-family:'Space Mono', monospace;
+    font-size:11.5px;
+    background: var(--blue-bg);
+    color: var(--blue);
+    border:1px solid #b9cbdc;
+    padding:4px 9px;
+    border-radius:4px;
+    cursor:pointer;
+    margin: 4px 6px 0 0;
+  }
+  .example-chip:hover{ filter:brightness(0.96); }
+
+  .primary-btn{
+    margin-top:18px;
+    width:100%;
+    font-family:'Oswald', sans-serif;
+    text-transform:uppercase;
+    letter-spacing:.05em;
+    font-size:14.5px;
+    font-weight:600;
+    background: var(--ink);
+    color: var(--paper-card);
+    border:none;
+    border-radius: var(--radius);
+    padding:13px 16px;
+    cursor:pointer;
+    display:flex; align-items:center; justify-content:center; gap:10px;
+    transition: transform .08s ease, background .15s ease;
+  }
+  .primary-btn:hover{ background:#333952; }
+  .primary-btn:active{ transform: translateY(1px); }
+  .primary-btn .stamp{
+    width:16px; height:16px; border-radius:50%;
+    border:2px solid #7fae87;
+    display:inline-block;
+  }
+
+  /* ---------- RECEIPT (signature element) ---------- */
+  .receipt-wrap{
+    padding: 4px 4px 0;
+    background: linear-gradient(180deg, var(--paper-dim), var(--paper-dim) 92%, transparent);
+    display:flex; justify-content:center;
+  }
+  .receipt{
+    width:100%;
+    max-width: 460px;
+    background: #fffdf6;
+    margin: 18px auto 0;
+    padding: 22px 22px 30px;
+    font-family:'Space Mono', monospace;
+    font-size: 12.5px;
+    line-height:1.75;
+    color:#2c2f3d;
+    box-shadow: 0 10px 24px -14px rgba(35,40,58,0.45);
+    position:relative;
+  }
+  .receipt::after{
+    content:"";
+    position:absolute; left:0; right:0; bottom:-1px; height:14px;
+    background:
+      radial-gradient(circle at 8px 0, transparent 7px, #fffdf6 7.5px) repeat-x;
+    background-size: 16px 14px;
+  }
+  .receipt .r-line{ white-space:pre-wrap; }
+  .receipt .r-title{
+    font-weight:700; letter-spacing:.05em; text-transform:uppercase;
+    border-bottom:1px dashed #b8b3a0; padding-bottom:8px; margin-bottom:8px;
+  }
+  .receipt .r-divider{ border-top:1px dashed #b8b3a0; margin:10px 0; }
+  .receipt .r-empty{ color:#9c98aa; font-style:italic; }
+  .receipt .badge{
+    display:inline-block; padding:1px 7px; border-radius:3px;
+    font-weight:700; font-size:11.5px;
+  }
+  .badge.entrada{ background:var(--green-bg); color:var(--green); }
+  .badge.saida{ background:var(--blue-bg); color:var(--blue); }
+  .badge.critico, .badge.esgotado{ background:var(--rust-bg); color:var(--rust); }
+  .badge.baixo{ background:var(--gold-bg); color:var(--gold); }
+  .badge.indef{ background:#e7e3d3; color:#8a8570; }
+  .badge.pos{ background:var(--green-bg); color:var(--green); }
+  .badge.neg{ background:var(--rust-bg); color:var(--rust); }
+  .badge.neu{ background:#e7e3d3; color:#8a8570; }
+
+  @keyframes printIn{
+    from{ opacity:0; transform: translateY(-4px); }
+    to{ opacity:1; transform: translateY(0); }
+  }
+  .receipt .r-line{ animation: printIn .28s ease both; }
+  @media (prefers-reduced-motion: reduce){
+    .receipt .r-line{ animation:none; }
+  }
+
+  /* ---------- INVENTORY RACK ---------- */
+  .rack-section{ margin-top: 26px; }
+  .rack-header{
+    display:flex; align-items:baseline; justify-content:space-between; gap:12px;
+    margin-bottom:12px; flex-wrap:wrap;
+  }
+  .rack-header h2{
+    font-family:'Oswald', sans-serif;
+    text-transform:uppercase;
+    font-size:17px; font-weight:600;
+    margin:0; letter-spacing:.02em;
+    display:flex; align-items:center; gap:8px;
+  }
+  .rack-header .count{
+    font-family:'Space Mono', monospace; font-size:12px; color:var(--ink-soft);
+  }
+  .report-btn{
+    font-family:'Space Mono', monospace;
+    font-size:12px; text-transform:uppercase; letter-spacing:.04em;
+    background:transparent; border:1px solid var(--line-strong);
+    color:var(--ink); padding:8px 14px; border-radius:999px; cursor:pointer;
+  }
+  .report-btn:hover{ background:var(--paper-dim); }
+
+  .tag-grid{
+    display:grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 12px;
+  }
+  .product-tag{
+    background: var(--paper-card);
+    border:1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 14px 14px 12px;
+    position:relative;
+    box-shadow: var(--shadow);
+    transition: box-shadow .15s ease, transform .1s ease;
+  }
+  .product-tag::before{
+    content:"";
+    position:absolute; top:14px; right:-6px;
+    width:12px; height:12px; border-radius:50%;
+    background: var(--paper);
+    border:1px solid var(--line);
+  }
+  .product-tag.flash{ animation: flashUpdate .9s ease; }
+  @keyframes flashUpdate{
+    0%{ box-shadow: 0 0 0 3px rgba(46,92,138,0.35), var(--shadow); }
+    100%{ box-shadow: var(--shadow); }
+  }
+  .product-tag .p-name{
+    font-family:'Oswald', sans-serif;
+    font-size:14.5px; font-weight:600; letter-spacing:.01em;
+    margin:0 0 6px;
+  }
+  .product-tag .p-meta{
+    font-family:'Space Mono', monospace;
+    font-size:11px; color:var(--ink-soft);
+    margin-bottom:10px;
+  }
+  .p-qty-row{ display:flex; align-items:baseline; justify-content:space-between; }
+  .p-qty{
+    font-family:'Space Mono', monospace; font-weight:700; font-size:20px;
+  }
+  .p-status{
+    font-family:'Space Mono', monospace; font-size:10.5px;
+    text-transform:uppercase; letter-spacing:.05em;
+    padding:3px 8px; border-radius:999px;
+  }
+  .p-status.normal{ background:var(--green-bg); color:var(--green); }
+  .p-status.baixo{ background:var(--gold-bg); color:var(--gold); }
+  .p-status.esgotado{ background:var(--rust-bg); color:var(--rust); }
+
+  /* ---------- REPORT PANEL ---------- */
+  .report-panel{
+    margin-top: 20px;
+    padding: 24px;
+    display:none;
+  }
+  .report-panel.open{ display:block; }
+  .report-grid{
+    display:grid; grid-template-columns: repeat(3, 1fr); gap:12px; margin: 16px 0 20px;
+  }
+  @media (max-width:700px){ .report-grid{ grid-template-columns: 1fr 1fr; } }
+  .stat{
+    border:1px solid var(--line); border-radius: var(--radius);
+    padding:14px; text-align:center; background:var(--paper-dim);
+  }
+  .stat .n{ font-family:'Space Mono', monospace; font-weight:700; font-size:24px; }
+  .stat .l{ font-family:'Space Mono', monospace; font-size:10.5px; text-transform:uppercase; color:var(--ink-soft); letter-spacing:.05em; margin-top:4px; }
+  .stat.green .n{ color:var(--green); }
+  .stat.gold .n{ color:var(--gold); }
+  .stat.rust .n{ color:var(--rust); }
+
+  .critical-box{
+    border:1px dashed var(--rust);
+    background: var(--rust-bg);
+    border-radius: var(--radius);
+    padding:16px 18px;
+    display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;
+  }
+  .critical-box .c-label{
+    font-family:'Space Mono', monospace; font-size:10.5px; text-transform:uppercase;
+    letter-spacing:.06em; color:var(--rust); margin-bottom:4px;
+  }
+  .critical-box .c-name{ font-family:'Oswald', sans-serif; font-weight:600; font-size:18px; }
+  .critical-box .c-rec{ font-size:13px; color:#5b3330; max-width:340px; }
+
+  footer{
+    max-width:1180px; margin: 34px auto 0; text-align:center;
+    font-family:'Space Mono', monospace; font-size:11px; color:var(--ink-soft);
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="tag-header">
+    <div class="eyebrow"><span class="dot"></span> DEMONSTRAÇÃO ACADÊMICA — IA SIMULADA POR REGRAS LOCAIS</div>
+    <h1>StockAI</h1>
+    <p class="sub">Transforma texto, áudio e imagem em dados de estoque organizados e recomendações inteligentes.</p>
+    <div class="pipeline">
+      <span class="step">01 ENTRADA</span>
+      <span class="arrow">→</span>
+      <span class="step">02 PROCESSAMENTO IA</span>
+      <span class="arrow">→</span>
+      <span class="step">03 RESULTADO</span>
+    </div>
+  </header>
+
+  <div class="grid">
+    <!-- INPUT -->
+    <section class="card input-card">
+      <h3 class="card-title"><span class="num">01</span> Entrada de dados</h3>
+
+      <div class="tabs" role="tablist">
+        <button class="tab-btn active" data-tab="texto" role="tab">Texto</button>
+        <button class="tab-btn" data-tab="audio" role="tab">Áudio</button>
+        <button class="tab-btn" data-tab="imagem" role="tab">Imagem</button>
+        <button class="tab-btn" data-tab="consulta" role="tab">Consulta</button>
+      </div>
+
+      <!-- TEXTO -->
+      <div class="tab-panel" id="panel-texto">
+        <label class="field-label" for="texto-input">Frase natural sobre o estoque</label>
+        <textarea id="texto-input" rows="3" placeholder="Ex: Chegaram 15 camisetas pretas tamanho M"></textarea>
+        <div>
+          <span class="example-chip" data-fill="Chegaram 15 camisetas pretas tamanho M">chegada de estoque</span>
+          <span class="example-chip" data-fill="Infelizmente acabaram todas as camisetas brancas P e precisamos repor.">estoque esgotado</span>
+          <span class="example-chip" data-fill="Vendemos 5 calças jeans 42 hoje, foi ótimo">venda com sentimento positivo</span>
+        </div>
+      </div>
+
+      <!-- AUDIO -->
+      <div class="tab-panel" id="panel-audio" style="display:none">
+        <label class="field-label" for="audio-caminho">Caminho do arquivo de áudio</label>
+        <input type="text" id="audio-caminho" placeholder="estoque.wav">
+        <label class="field-label" for="audio-transcricao">Transcrição (ou deixe em branco para simular)</label>
+        <textarea id="audio-transcricao" rows="2" placeholder="Chegaram 15 camisetas pretas tamanho M."></textarea>
+        <p class="hint">Em produção, esta etapa chamaria uma API de Speech-to-Text. Aqui você fornece a transcrição manualmente.</p>
+      </div>
+
+      <!-- IMAGEM -->
+      <div class="tab-panel" id="panel-imagem" style="display:none">
+        <label class="field-label" for="imagem-caminho">Caminho do arquivo de imagem</label>
+        <input type="text" id="imagem-caminho" placeholder="estoque.jpg">
+        <p class="hint">Em produção, esta etapa chamaria uma API de Visão Computacional. Aqui o resultado é simulado.</p>
+      </div>
+
+      <!-- CONSULTA -->
+      <div class="tab-panel" id="panel-consulta" style="display:none">
+        <label class="field-label" for="consulta-select">Produto</label>
+        <select id="consulta-select" style="width:100%; font-family:'Work Sans',sans-serif; font-size:14.5px; padding:11px 12px; border:1px solid var(--line-strong); border-radius:3px; background:#fffdf7; color:var(--ink);"></select>
+        <p class="hint">Consulta direta de quantidade e status atual, sem passar pelo motor de IA.</p>
+      </div>
+
+      <button class="primary-btn" id="btn-processar"><span class="stamp"></span> Processar com IA</button>
+    </section>
+
+    <!-- RECEIPT -->
+    <section class="card receipt-wrap">
+      <div class="receipt" id="receipt">
+        <div class="r-line r-title">Aguardando entrada</div>
+        <div class="r-line r-empty">Escolha um tipo de entrada ao lado e clique em "Processar com IA" para ver aqui o processamento e o resultado, como em um recibo de conferência de estoque.</div>
+      </div>
+    </section>
+  </div>
+
+  <!-- INVENTORY -->
+  <section class="rack-section">
+    <div class="rack-header">
+      <h2>Estoque atual</h2>
+      <div style="display:flex; align-items:center; gap:14px;">
+        <span class="count" id="rack-count"></span>
+        <button class="report-btn" id="btn-report">Relatório inteligente</button>
+      </div>
+    </div>
+    <div class="tag-grid" id="tag-grid"></div>
+  </section>
+
+  <!-- REPORT -->
+  <section class="card report-panel" id="report-panel">
+    <h3 class="card-title"><span class="num">R</span> Relatório inteligente</h3>
+    <div class="report-grid" id="report-grid"></div>
+    <div class="critical-box" id="critical-box"></div>
+  </section>
+
+</div>
+
+<footer>StockAI — versão acadêmica. Processamento de IA simulado por regras locais, sem chamadas a serviços externos.</footer>
+
+<script>
+/* =======================================================
+   MODELO DE DADOS (equivalente à struct Produto em C)
+   ======================================================= */
+let produtos = [
+  { id:1, nome:"Camiseta Preta M", categoria:"Camiseta", tamanho:"M", cor:"Preta", quantidade:5, estoque_minimo:10 },
+  { id:2, nome:"Camiseta Branca P", categoria:"Camiseta", tamanho:"P", cor:"Branca", quantidade:0, estoque_minimo:8 },
+  { id:3, nome:"Camiseta Azul G", categoria:"Camiseta", tamanho:"G", cor:"Azul", quantidade:22, estoque_minimo:10 },
+  { id:4, nome:"Calça Jeans 42", categoria:"Calça", tamanho:"42", cor:"Azul", quantidade:12, estoque_minimo:5 },
+  { id:5, nome:"Moletom Navy M", categoria:"Moletom", tamanho:"M", cor:"Navy", quantidade:3, estoque_minimo:6 },
+  { id:6, nome:"Polo Branca M", categoria:"Polo", tamanho:"M", cor:"Branca", quantidade:18, estoque_minimo:8 },
+];
+
+function statusDe(p){
+  if (p.quantidade === 0) return "esgotado";
+  if (p.quantidade <= p.estoque_minimo) return "baixo";
+  return "normal";
+}
+function statusLabel(s){
+  return { normal:"Normal", baixo:"Estoque baixo", esgotado:"Esgotado" }[s];
+}
+
+/* =======================================================
+   MOTOR DE IA SIMULADO (equivalente a ia.c)
+   Nenhuma IA generativa real é usada — apenas regras locais
+   de palavras-chave, iguais em espírito ao projeto em C.
+   ======================================================= */
+function paraMinusculas(t){ return t.toLowerCase(); }
+
+function extrairEntidades(texto){
+  const lower = paraMinusculas(texto);
+  const r = { categoria:"", cor:"", tamanho:"", quantidade:0, quantidadeEncontrada:false, produtoNome:"" };
+
+  if (lower.includes("camiseta")) r.categoria = "Camiseta";
+  else if (lower.includes("calça") || lower.includes("calca")) r.categoria = "Calça";
+  else if (lower.includes("moletom")) r.categoria = "Moletom";
+  else if (lower.includes("polo")) r.categoria = "Polo";
+
+  if (lower.includes("preta") || lower.includes("preto")) r.cor = "Preta";
+  else if (lower.includes("branca") || lower.includes("branco")) r.cor = "Branca";
+  else if (lower.includes("navy")) r.cor = "Navy";
+  else if (lower.includes("azul")) r.cor = "Azul";
+
+  const tokens = texto.split(/[\s.,;!?]+/).filter(Boolean);
+  for (const tok of tokens){
+    if (tok.length === 1 && /^[PMGpmg]$/.test(tok)) r.tamanho = tok.toUpperCase();
+    else if (/^\d{2}$/.test(tok) && r.categoria === "Calça") r.tamanho = tok;
+  }
+
+  const numMatch = texto.match(/\d+/);
+  if (numMatch){
+    const numStr = numMatch[0];
+    const ehTamanhoCalca = numStr.length === 2 && r.categoria === "Calça" && r.tamanho === numStr;
+    if (!ehTamanhoCalca){
+      r.quantidade = parseInt(numStr, 10);
+      r.quantidadeEncontrada = true;
+    }
+  }
+
+  r.produtoNome = [r.categoria, r.cor, r.tamanho].filter(Boolean).join(" ");
+  return r;
+}
+
+function classificarTexto(lower){
+  if (/(acabou|acabaram|sem estoque|esgotou|esgotaram)/.test(lower)) return "ESTOQUE_ESGOTADO";
+  if (/(poucas unidades|estoque baixo|quase acabando|últimas unidades|ultimas unidades)/.test(lower)) return "ESTOQUE_CRITICO";
+  if (/(repor|reposição|reposicao|repõe|repoe)/.test(lower)) return "REPOSICAO";
+  if (/(quanto|quantos|consulta)/.test(lower)) return "CONSULTA";
+  if (/(chegaram|chegou|recebemos|entrada|recebido)/.test(lower)) return "ENTRADA";
+  if (/(saíram|sairam|saiu|vendemos|vendeu|vendidas|retiramos)/.test(lower)) return "SAIDA";
+  return "INDEFINIDO";
+}
+
+function analisarSentimento(lower){
+  const positivas = ["ótimo","otimo","excelente","vendeu muito","boa notícia","boa noticia","sucesso","ótima","otima"];
+  const negativas = ["acabou","acabaram","problema","difícil","dificil","urgente","preocupante","infelizmente","crítico","critico"];
+  let pos = 0, neg = 0;
+  positivas.forEach(p => { if (lower.includes(p)) pos++; });
+  negativas.forEach(n => { if (lower.includes(n)) neg++; });
+  if (neg > pos) return { sentimento:"NEGATIVO", prioridade:"ALTA" };
+  if (pos > neg) return { sentimento:"POSITIVO", prioridade:"BAIXA" };
+  return { sentimento:"NEUTRO", prioridade:"MEDIA" };
+}
+
+function processarTextoIA(texto){
+  const lower = paraMinusculas(texto);
+  const entidades = extrairEntidades(texto);
+  const movimentacao = classificarTexto(lower);
+  const { sentimento, prioridade } = analisarSentimento(lower);
+
+  let confianca = 80;
+  if (entidades.categoria) confianca += 6;
+  if (entidades.quantidadeEncontrada) confianca += 6;
+  if (movimentacao !== "INDEFINIDO") confianca += 4;
+  confianca = Math.min(confianca, 99);
+
+  return { ...entidades, movimentacao, sentimento, prioridade, confianca };
+}
+
+function analisarImagemIA(){
+  // Simulação fixa para fins de demonstração acadêmica
+  return {
+    categoria:"Camiseta", cor:"Preta", tamanho:"M", produtoNome:"Camiseta Preta M",
+    quantidade:15, quantidadeEncontrada:true, movimentacao:"ENTRADA",
+    sentimento:"NEUTRO", prioridade:"MEDIA", confianca:94
+  };
+}
+
+function gerarRecomendacao(p){
+  if (p.quantidade === 0) return "Realizar reposição imediatamente.";
+  if (p.quantidade <= p.estoque_minimo) return "Considerar reposição deste produto.";
+  return "Estoque em nível adequado.";
+}
+
+function buscarProduto(entidades){
+  let p = produtos.find(p => p.nome.toLowerCase() === (entidades.produtoNome||"").toLowerCase());
+  if (p) return p;
+  return produtos.find(p =>
+    (!entidades.categoria || p.categoria === entidades.categoria) &&
+    (!entidades.cor || p.cor === entidades.cor) &&
+    (!entidades.tamanho || p.tamanho === entidades.tamanho)
+  );
+}
+
+/* =======================================================
+   INTERFACE
+   ======================================================= */
+const receipt = document.getElementById('receipt');
+const tagGrid = document.getElementById('tag-grid');
+const rackCount = document.getElementById('rack-count');
+const consultaSelect = document.getElementById('consulta-select');
+
+function badgeClassMov(m){
+  if (m === "ENTRADA") return "entrada";
+  if (m === "SAIDA") return "saida";
+  if (m === "ESTOQUE_CRITICO" || m === "ESTOQUE_ESGOTADO") return "esgotado";
+  return "indef";
+}
+function badgeClassSent(s){
+  if (s === "POSITIVO") return "pos";
+  if (s === "NEGATIVO") return "neg";
+  return "neu";
+}
+function badgeClassStatus(st){
+  if (st === "normal") return "entrada";
+  if (st === "baixo") return "baixo";
+  return "esgotado";
+}
+
+function renderProdutos(){
+  tagGrid.innerHTML = "";
+  produtos.forEach(p => {
+    const st = statusDe(p);
+    const el = document.createElement('div');
+    el.className = "product-tag";
+    el.dataset.id = p.id;
+    el.innerHTML = `
+      <p class="p-name">${p.nome}</p>
+      <p class="p-meta">${p.categoria} · ${p.cor} · ${p.tamanho}</p>
+      <div class="p-qty-row">
+        <span class="p-qty">${p.quantidade}<span style="font-size:10px;color:var(--ink-soft);font-weight:400"> un</span></span>
+        <span class="p-status ${st}">${statusLabel(st)}</span>
+      </div>
+    `;
+    tagGrid.appendChild(el);
+  });
+  rackCount.textContent = `${produtos.length} produtos · ${produtos.reduce((s,p)=>s+p.quantidade,0)} unidades`;
+  consultaSelect.innerHTML = produtos.map(p => `<option value="${p.id}">${p.nome}</option>`).join("");
+}
+
+function flashProduto(id){
+  const el = tagGrid.querySelector(`[data-id="${id}"]`);
+  if (!el) return;
+  el.classList.remove('flash');
+  void el.offsetWidth;
+  el.classList.add('flash');
+}
+
+function printReceipt(lines){
+  receipt.innerHTML = "";
+  lines.forEach((line, i) => {
+    const div = document.createElement('div');
+    div.className = line.cls ? `r-line ${line.cls}` : 'r-line';
+    div.innerHTML = line.html;
+    div.style.animationDelay = (i * 0.05) + "s";
+    receipt.appendChild(div);
+  });
+}
+
+function aplicarResultado(resultado, origemLabel){
+  const linhas = [
+    { html: `${origemLabel} — PROCESSAMENTO IA`, cls: 'r-title' },
+  ];
+
+  const produto = buscarProduto(resultado);
+
+  if (resultado.produtoNome) linhas.push({ html: `Produto: ${resultado.produtoNome}` });
+  else linhas.push({ html: `Produto: (não identificado)` });
+  if (resultado.quantidadeEncontrada) linhas.push({ html: `Quantidade: ${resultado.quantidade}` });
+  linhas.push({ html: `Movimentação: <span class="badge ${badgeClassMov(resultado.movimentacao)}">${resultado.movimentacao}</span>` });
+  if (resultado.categoria) linhas.push({ html: `Categoria: ${resultado.categoria}` });
+  if (resultado.cor) linhas.push({ html: `Cor: ${resultado.cor}` });
+  if (resultado.tamanho) linhas.push({ html: `Tamanho: ${resultado.tamanho}` });
+  linhas.push({ html: `Sentimento: <span class="badge ${badgeClassSent(resultado.sentimento)}">${resultado.sentimento}</span>` });
+  linhas.push({ html: `Prioridade: ${resultado.prioridade}` });
+  linhas.push({ html: `Confiança: ${resultado.confianca}%` });
+  linhas.push({ html: '', cls: 'r-divider' });
+
+  if (!produto){
+    linhas.push({ html: `[ERRO] Produto não encontrado no estoque cadastrado.` });
+    printReceipt(linhas);
+    return;
+  }
+
+  const anterior = produto.quantidade;
+
+  if (resultado.movimentacao === "ENTRADA"){
+    if (!resultado.quantidadeEncontrada){
+      linhas.push({ html: `[ERRO] Não foi possível identificar a quantidade.` });
+    } else {
+      produto.quantidade += resultado.quantidade;
+      linhas.push({ html: `RESULTADO`, cls: 'r-title' });
+      linhas.push({ html: `Estoque anterior: ${anterior}` });
+      linhas.push({ html: `Entrada: +${resultado.quantidade}` });
+      linhas.push({ html: `Novo estoque: ${produto.quantidade}` });
+      linhas.push({ html: `Status: <span class="badge ${badgeClassStatus(statusDe(produto))}">${statusLabel(statusDe(produto)).toUpperCase()}</span>` });
+    }
+  } else if (resultado.movimentacao === "SAIDA"){
+    if (!resultado.quantidadeEncontrada){
+      linhas.push({ html: `[ERRO] Não foi possível identificar a quantidade.` });
+    } else if (resultado.quantidade > produto.quantidade){
+      linhas.push({ html: `[ERRO] Estoque insuficiente para realizar a saída.` });
+    } else {
+      produto.quantidade -= resultado.quantidade;
+      linhas.push({ html: `RESULTADO`, cls: 'r-title' });
+      linhas.push({ html: `Estoque anterior: ${anterior}` });
+      linhas.push({ html: `Saída: -${resultado.quantidade}` });
+      linhas.push({ html: `Novo estoque: ${produto.quantidade}` });
+      linhas.push({ html: `Status: <span class="badge ${badgeClassStatus(statusDe(produto))}">${statusLabel(statusDe(produto)).toUpperCase()}</span>` });
+    }
+  } else if (resultado.movimentacao === "ESTOQUE_ESGOTADO"){
+    produto.quantidade = 0;
+    linhas.push({ html: `Problema identificado: ESTOQUE ESGOTADO` });
+    linhas.push({ html: `Recomendação da IA: ${gerarRecomendacao(produto)}` });
+  } else if (resultado.movimentacao === "ESTOQUE_CRITICO" || resultado.movimentacao === "REPOSICAO"){
+    linhas.push({ html: `Recomendação da IA: ${gerarRecomendacao(produto)}` });
+  } else if (resultado.movimentacao === "CONSULTA"){
+    linhas.push({ html: `Estoque atual de ${produto.nome}: ${produto.quantidade} un (${statusLabel(statusDe(produto))})` });
+  } else {
+    linhas.push({ html: `[ERRO] Não foi possível identificar a movimentação na frase informada.` });
+  }
+
+  printReceipt(linhas);
+  renderProdutos();
+  flashProduto(produto.id);
+}
+
+/* ---- Tabs ---- */
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.tab-panel').forEach(p => p.style.display = 'none');
+    document.getElementById('panel-' + btn.dataset.tab).style.display = 'block';
+  });
+});
+
+/* ---- Chips de exemplo ---- */
+document.querySelectorAll('.example-chip').forEach(chip => {
+  chip.addEventListener('click', () => {
+    document.getElementById('texto-input').value = chip.dataset.fill;
+  });
+});
+
+/* ---- Botão processar ---- */
+document.getElementById('btn-processar').addEventListener('click', () => {
+  const activeTab = document.querySelector('.tab-btn.active').dataset.tab;
+
+  if (activeTab === 'texto'){
+    const texto = document.getElementById('texto-input').value.trim();
+    if (!texto){ printReceipt([{ html:'Nenhum texto informado', cls:'r-title'}, {html:'Digite uma frase sobre o estoque para processar.', cls:'r-empty'}]); return; }
+    const resultado = processarTextoIA(texto);
+    aplicarResultado(resultado, "TEXTO");
+  }
+
+  if (activeTab === 'audio'){
+    const caminho = document.getElementById('audio-caminho').value.trim();
+    let transcricao = document.getElementById('audio-transcricao').value.trim();
+    if (!caminho){ printReceipt([{ html:'Nenhum arquivo informado', cls:'r-title'}, {html:'Informe o caminho do áudio.', cls:'r-empty'}]); return; }
+    if (!transcricao) transcricao = "Chegaram 15 camisetas pretas tamanho M.";
+    const resultado = processarTextoIA(transcricao);
+    resultado.confianca = 91;
+    aplicarResultado(resultado, "ÁUDIO");
+  }
+
+  if (activeTab === 'imagem'){
+    const caminho = document.getElementById('imagem-caminho').value.trim();
+    if (!caminho){ printReceipt([{ html:'Nenhum arquivo informado', cls:'r-title'}, {html:'Informe o caminho da imagem.', cls:'r-empty'}]); return; }
+    const resultado = analisarImagemIA();
+    aplicarResultado(resultado, "IMAGEM");
+  }
+
+  if (activeTab === 'consulta'){
+    const id = parseInt(consultaSelect.value, 10);
+    const produto = produtos.find(p => p.id === id);
+    printReceipt([
+      { html: 'CONSULTA', cls:'r-title' },
+      { html: `Produto: ${produto.nome}` },
+      { html: `Quantidade: ${produto.quantidade}` },
+      { html: `Status: <span class="badge ${badgeClassStatus(statusDe(produto))}">${statusLabel(statusDe(produto)).toUpperCase()}</span>` },
+    ]);
+  }
+});
+
+/* ---- Relatório inteligente ---- */
+document.getElementById('btn-report').addEventListener('click', () => {
+  const panel = document.getElementById('report-panel');
+  panel.classList.toggle('open');
+  if (!panel.classList.contains('open')) return;
+
+  let normal=0, baixo=0, esgotado=0;
+  let critico = produtos[0];
+  produtos.forEach(p => {
+    const st = statusDe(p);
+    if (st === 'normal') normal++;
+    else if (st === 'baixo') baixo++;
+    else esgotado++;
+    const folgaAtual = p.quantidade - p.estoque_minimo;
+    const folgaCritico = critico.quantidade - critico.estoque_minimo;
+    if (folgaAtual < folgaCritico) critico = p;
+  });
+
+  document.getElementById('report-grid').innerHTML = `
+    <div class="stat"><div class="n">${produtos.length}</div><div class="l">Produtos</div></div>
+    <div class="stat"><div class="n">${produtos.reduce((s,p)=>s+p.quantidade,0)}</div><div class="l">Unidades</div></div>
+    <div class="stat green"><div class="n">${normal}</div><div class="l">Normal</div></div>
+    <div class="stat gold"><div class="n">${baixo}</div><div class="l">Estoque baixo</div></div>
+    <div class="stat rust"><div class="n">${esgotado}</div><div class="l">Esgotado</div></div>
+    <div class="stat"><div class="n">${Math.round((normal/produtos.length)*100)}%</div><div class="l">Saudável</div></div>
+  `;
+
+  document.getElementById('critical-box').innerHTML = `
+    <div>
+      <div class="c-label">Produto mais crítico</div>
+      <div class="c-name">${critico.nome} — ${critico.quantidade} un</div>
+    </div>
+    <div class="c-rec">${gerarRecomendacao(critico)}</div>
+  `;
+});
+
+renderProdutos();
+</script>
+</body>
+</html>

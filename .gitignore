@@ -1,0 +1,16 @@
+# ============================================================
+# Arquivos que NUNCA devem ir para o GitHub
+# ============================================================
+
+# Chaves de API de teste (entregues só no ZIP da disciplina)
+chaves-teste.txt
+*.key
+.env
+.env.*
+
+# Arquivos do sistema e de editores
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.claude/settings.local.json
