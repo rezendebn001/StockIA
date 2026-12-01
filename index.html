@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StockAI — Controle Inteligente de Estoque</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Space+Mono:wght@400;700&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="wrap">
+
+  <header class="tag-header">
+    <div class="eyebrow"><span class="dot"></span> DEMONSTRAÇÃO ACADÊMICA — IA SIMULADA POR REGRAS LOCAIS</div>
+    <h1>StockAI</h1>
+    <p class="sub">Transforma texto, áudio e imagem em dados de estoque organizados e recomendações inteligentes.</p>
+    <div class="pipeline">
+      <span class="step">01 ENTRADA</span>
+      <span class="arrow">→</span>
+      <span class="step">02 PROCESSAMENTO IA</span>
+      <span class="arrow">→</span>
+      <span class="step">03 RESULTADO</span>
+    </div>
+  </header>
+
+  <div class="grid">
+    <!-- INPUT -->
+    <section class="card input-card">
+      <h3 class="card-title"><span class="num">01</span> Entrada de dados</h3>
+
+      <div class="tabs" role="tablist">
+        <button class="tab-btn active" data-tab="texto" role="tab">Texto</button>
+        <button class="tab-btn" data-tab="audio" role="tab">Áudio</button>
+        <button class="tab-btn" data-tab="imagem" role="tab">Imagem</button>
+        <button class="tab-btn" data-tab="consulta" role="tab">Consulta</button>
+      </div>
+
+      <!-- TEXTO -->
+      <div class="tab-panel" id="panel-texto">
+        <label class="field-label" for="texto-input">Frase natural sobre o estoque</label>
+        <textarea id="texto-input" rows="3" placeholder="Ex: Chegaram 15 camisetas pretas tamanho M"></textarea>
+        <div>
+          <span class="example-chip" data-fill="Chegaram 15 camisetas pretas tamanho M">chegada de estoque</span>
+          <span class="example-chip" data-fill="Infelizmente acabaram todas as camisetas brancas P e precisamos repor.">estoque esgotado</span>
+          <span class="example-chip" data-fill="Vendemos 5 calças jeans 42 hoje, foi ótimo">venda com sentimento positivo</span>
+        </div>
+      </div>
+
+      <!-- AUDIO -->
+      <div class="tab-panel" id="panel-audio" style="display:none">
+        <label class="field-label" for="audio-caminho">Caminho do arquivo de áudio</label>
+        <input type="text" id="audio-caminho" placeholder="estoque.wav">
+        <label class="field-label" for="audio-transcricao">Transcrição (ou deixe em branco para simular)</label>
+        <textarea id="audio-transcricao" rows="2" placeholder="Chegaram 15 camisetas pretas tamanho M."></textarea>
+        <p class="hint">Em produção, esta etapa chamaria uma API de Speech-to-Text. Aqui você fornece a transcrição manualmente.</p>
+      </div>
+
+      <!-- IMAGEM -->
+      <div class="tab-panel" id="panel-imagem" style="display:none">
+        <label class="field-label" for="imagem-caminho">Caminho do arquivo de imagem</label>
+        <input type="text" id="imagem-caminho" placeholder="estoque.jpg">
+        <p class="hint">Em produção, esta etapa chamaria uma API de Visão Computacional. Aqui o resultado é simulado.</p>
+      </div>
+
+      <!-- CONSULTA -->
+      <div class="tab-panel" id="panel-consulta" style="display:none">
+        <label class="field-label" for="consulta-select">Produto</label>
+        <select id="consulta-select" style="width:100%; font-family:'Work Sans',sans-serif; font-size:14.5px; padding:11px 12px; border:1px solid var(--line-strong); border-radius:3px; background:#fffdf7; color:var(--ink);"></select>
+        <p class="hint">Consulta direta de quantidade e status atual, sem passar pelo motor de IA.</p>
+      </div>
+
+      <button class="primary-btn" id="btn-processar"><span class="stamp"></span> Processar com IA</button>
+    </section>
+
+    <!-- RECEIPT -->
+    <section class="card receipt-wrap">
+      <div class="receipt" id="receipt">
+        <div class="r-line r-title">Aguardando entrada</div>
+        <div class="r-line r-empty">Escolha um tipo de entrada ao lado e clique em "Processar com IA" para ver aqui o processamento e o resultado, como em um recibo de conferência de estoque.</div>
+      </div>
+    </section>
+  </div>
+
+  <!-- INVENTORY -->
+  <section class="rack-section">
+    <div class="rack-header">
+      <h2>Estoque atual</h2>
+      <div style="display:flex; align-items:center; gap:14px;">
+        <span class="count" id="rack-count"></span>
+        <button class="report-btn" id="btn-report">Relatório inteligente</button>
+      </div>
+    </div>
+    <div class="tag-grid" id="tag-grid"></div>
+  </section>
+
+  <!-- REPORT -->
+  <section class="card report-panel" id="report-panel">
+    <h3 class="card-title"><span class="num">R</span> Relatório inteligente</h3>
+    <div class="report-grid" id="report-grid"></div>
+    <div class="critical-box" id="critical-box"></div>
+  </section>
+
+</div>
+
+<footer>StockAI — versão acadêmica. Processamento de IA simulado por regras locais, sem chamadas a serviços externos.</footer>
+
+<!-- Scripts: a ORDEM importa. Cada arquivo usa funções dos anteriores. -->
+<script src="js/dados.js"></script>
+<script src="js/regras-locais.js"></script>
+<script src="js/interface.js"></script>
+</body>
+</html>
