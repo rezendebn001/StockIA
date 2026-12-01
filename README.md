@@ -6,8 +6,8 @@
 
 | | |
 |---|---|
-| 🌐 **Aplicação publicada** | _[URL DO GITHUB PAGES]_ |
-| 📦 **Repositório** | _[URL DO REPOSITÓRIO]_ |
+| 🌐 **Aplicação publicada** | [rezendebn001.github.io/StockIA](https://rezendebn001.github.io/StockIA/) |
+| 📦 **Repositório** | [github.com/rezendebn001/StockIA](https://github.com/rezendebn001/StockIA) |
 
 ---
 
