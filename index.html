@@ -12,7 +12,7 @@
 <div class="wrap">
 
   <header class="tag-header">
-    <div class="eyebrow"><span class="dot"></span> DEMONSTRAÇÃO ACADÊMICA — IA SIMULADA POR REGRAS LOCAIS</div>
+    <div class="eyebrow"><span class="dot"></span> PROJETO ACADÊMICO · SPRINT 3 — IA COM CONFIRMAÇÃO HUMANA</div>
     <h1>StockAI</h1>
     <p class="sub">Transforma texto, áudio e imagem em dados de estoque organizados e recomendações inteligentes.</p>
     <div class="pipeline">
@@ -82,6 +82,7 @@
           <span class="example-chip" data-fill="Infelizmente acabaram todas as camisetas brancas P e precisamos repor.">estoque esgotado</span>
           <span class="example-chip" data-fill="Vendemos 5 calças jeans 42 hoje, foi ótimo">venda com sentimento positivo</span>
         </div>
+        <p class="hint">Usa IA (Groq). A frase e a lista de produtos — sem as quantidades — são enviadas ao provedor. Não digite dados pessoais.</p>
       </div>
 
       <!-- AUDIO -->
@@ -107,7 +108,7 @@
         <p class="hint">Consulta direta de quantidade e status atual, sem passar pelo motor de IA.</p>
       </div>
 
-      <button class="primary-btn" id="btn-processar"><span class="stamp"></span> Processar com IA</button>
+      <button class="primary-btn" id="btn-processar"><span class="stamp"></span> <span class="rotulo">Processar com IA</span></button>
     </section>
 
     <!-- RECEIPT -->
@@ -185,7 +186,7 @@
 
 </div>
 
-<footer>StockAI — versão acadêmica. Processamento de IA simulado por regras locais, sem chamadas a serviços externos.</footer>
+<footer>StockAI — versão acadêmica (Sprint 3). Texto: IA real via Groq quando há chave, ou regras locais sem IA. Áudio e imagem: ainda simulados (próximas etapas).</footer>
 
 <!-- Scripts: a ORDEM importa. Cada arquivo usa funções dos anteriores. -->
 <script src="js/utils.js"></script>         <!-- funções auxiliares (segurança, datas, armazenamento) -->
@@ -193,6 +194,8 @@
 <script src="js/regras-locais.js"></script> <!-- regras da Sprint 1 (não é IA) -->
 <script src="js/config.js"></script>        <!-- chaves de API (somente em memória) -->
 <script src="js/historico.js"></script>     <!-- histórico de interações -->
+<script src="js/ia-comum.js"></script>      <!-- chamada às APIs e tratamento de erros -->
+<script src="js/ia-texto.js"></script>      <!-- IA 1: texto (Groq) -->
 <script src="js/interface.js"></script>     <!-- tela e eventos -->
 
 </body>

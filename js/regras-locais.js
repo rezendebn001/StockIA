@@ -68,7 +68,9 @@ function analisarSentimento(lower){
   return { sentimento:"NEUTRO", prioridade:"MEDIA" };
 }
 
-function processarTextoIA(texto){
+// Antes chamada "processarTextoIA". Renomeada na Sprint 3 porque NÃO usa IA:
+// é a alternativa sem IA, usada quando não há chave ou quando o usuário escolhe.
+function interpretarComRegrasLocais(texto){
   const lower = paraMinusculas(texto);
   const entidades = extrairEntidades(texto);
   const movimentacao = classificarTexto(lower);
@@ -80,12 +82,15 @@ function processarTextoIA(texto){
   if (movimentacao !== "INDEFINIDO") confianca += 4;
   confianca = Math.min(confianca, 99);
 
-  return { ...entidades, movimentacao, sentimento, prioridade, confianca };
+  // motor: identifica quem gerou o resultado ("regras" = sem IA)
+  return { motor:"regras", ...entidades, movimentacao, sentimento, prioridade, confianca };
 }
 
 function analisarImagemIA(){
-  // Simulação fixa para fins de demonstração acadêmica
+  // Simulação fixa para fins de demonstração acadêmica.
+  // Será substituída pela IA de imagem (Gemini) na Etapa 4.
   return {
+    motor:"simulado",
     categoria:"Camiseta", cor:"Preta", tamanho:"M", produtoNome:"Camiseta Preta M",
     quantidade:15, quantidadeEncontrada:true, movimentacao:"ENTRADA",
     sentimento:"NEUTRO", prioridade:"MEDIA", confianca:94

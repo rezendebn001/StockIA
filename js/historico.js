@@ -16,6 +16,7 @@ const SITUACOES = {
   confirmado: { texto: "Confirmado", classe: "entrada" },  // verde
   cancelado:  { texto: "Cancelado",  classe: "indef" },    // cinza
   erro:       { texto: "Erro",       classe: "esgotado" }, // vermelho
+  recusado:   { texto: "Recusado",   classe: "baixo" },    // dourado: pedido fora do escopo
   info:       { texto: "Info",       classe: "saida" },    // azul
 };
 
@@ -26,7 +27,7 @@ if (!Array.isArray(historico)) historico = [];  // proteção contra dados corro
    origem:    "TEXTO", "ÁUDIO", "IMAGEM", "CONSULTA", "CADASTRO", "RELATÓRIO" ou "SISTEMA"
    entrada:   o que o usuário informou (frase, arquivo, produto...)
    resultado: o que aconteceu, em uma frase curta
-   situacao:  "confirmado", "cancelado", "erro" ou "info"
+   situacao:  "confirmado", "cancelado", "erro", "recusado" ou "info"
    ATENÇÃO: nunca passe chaves de API nestes campos. */
 function registrarHistorico(origem, entrada, resultado, situacao){
   historico.unshift({                          // unshift = coloca no INÍCIO da lista

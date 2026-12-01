@@ -28,8 +28,20 @@ const FORMATO_CHAVES = {
   gemini: { prefixo: "AIza", tamanhoMinimo: 30 },
 };
 
+// Resultado do último uso real de cada chave:
+// null = ainda não testada · true = aceita pelo provedor · false = recusada
+const validacaoChaves = { groq: null, gemini: null };
+
 function definirChave(provedor, valor){
   chavesAPI[provedor] = String(valor).trim();
+  validacaoChaves[provedor] = null;  // chave nova: ainda não foi testada
+}
+
+// Chamada pelas integrações depois de falar com o provedor.
+function registrarValidacaoChave(provedor, foiAceita){
+  if (!temChave(provedor)) return;
+  validacaoChaves[provedor] = foiAceita;
+  atualizarStatusChaves();
 }
 
 function temChave(provedor){
@@ -43,6 +55,8 @@ function obterChave(provedor){
 function apagarChaves(){
   chavesAPI.groq = "";
   chavesAPI.gemini = "";
+  validacaoChaves.groq = null;
+  validacaoChaves.gemini = null;
 }
 
 // Diz como a chave está, sem nunca mostrar a chave em si.
@@ -50,10 +64,12 @@ function situacaoDaChave(provedor){
   const chave = chavesAPI[provedor];
   const formato = FORMATO_CHAVES[provedor];
   if (!chave) return { classe: "vazia", texto: "Não configurada" };
+  if (validacaoChaves[provedor] === false) return { classe: "erro", texto: "Recusada pelo provedor" };
+  if (validacaoChaves[provedor] === true) return { classe: "ok", texto: "Funcionando" };
   if (!chave.startsWith(formato.prefixo) || chave.length < formato.tamanhoMinimo){
     return { classe: "alerta", texto: "Formato incomum — confira a chave" };
   }
-  return { classe: "ok", texto: "Informada" };
+  return { classe: "ok", texto: "Informada (será testada no primeiro uso)" };
 }
 
 /* =======================================================

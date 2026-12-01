@@ -35,6 +35,13 @@ const DESCRICAO_MOVIMENTACAO = {
   ZERAR:   (qtd) => `Zerar estoque: -${qtd} (marcar como esgotado)`,
 };
 
+// Transparência: o título do recibo diz QUEM gerou o resultado.
+const MOTORES = {
+  ia:       `IA · GROQ`,
+  regras:   `REGRAS LOCAIS (SEM IA)`,
+  simulado: `SIMULAÇÃO (SEM IA)`,
+};
+
 function badgeClassMov(m){
   if (m === "ENTRADA") return "entrada";
   if (m === "SAIDA") return "saida";
@@ -124,10 +131,13 @@ function aplicarResultado(resultado, origemLabel, entradaOriginal){
   descartarPendente();
 
   const linhas = [
-    { html: `${origemLabel} — PROCESSAMENTO IA`, cls: 'r-title' },
+    { html: `${origemLabel} — ${MOTORES[resultado.motor] || "PROCESSAMENTO"}`, cls: 'r-title' },
   ];
 
-  const produto = buscarProduto(resultado);
+  // A IA já devolve o id do produto; as regras locais precisam procurar pelo nome.
+  const produto = resultado.motor === "ia"
+    ? produtos.find(p => p.id === resultado.produtoId)
+    : buscarProduto(resultado);
 
   if (resultado.produtoNome) linhas.push({ html: `Produto: ${escaparHTML(resultado.produtoNome)}` });
   else linhas.push({ html: `Produto: (não identificado)` });
@@ -138,7 +148,12 @@ function aplicarResultado(resultado, origemLabel, entradaOriginal){
   if (resultado.tamanho) linhas.push({ html: `Tamanho: ${escaparHTML(resultado.tamanho)}` });
   linhas.push({ html: `Sentimento: <span class="badge ${badgeClassSent(resultado.sentimento)}">${resultado.sentimento}</span>` });
   linhas.push({ html: `Prioridade: ${resultado.prioridade}` });
-  linhas.push({ html: `Confiança: ${resultado.confianca}%` });
+  // A "confiança" das regras é só uma pontuação de palavras encontradas, não uma probabilidade real.
+  if (resultado.motor === "regras") linhas.push({ html: `Pontuação das regras: ${resultado.confianca}%` });
+  if (resultado.explicacao) linhas.push({ html: `Explicação da IA: ${escaparHTML(resultado.explicacao)}` });
+  if (resultado.motor === "ia"){
+    linhas.push({ html: `🤖 Interpretação gerada por IA (${MODELO_TEXTO}). Pode conter erros — confira antes de confirmar.`, cls: 'r-ia-aviso' });
+  }
   linhas.push({ html: '', cls: 'r-divider' });
 
   // Mostra um erro no recibo e registra no histórico.
@@ -156,7 +171,11 @@ function aplicarResultado(resultado, origemLabel, entradaOriginal){
     registrarHistorico(origemLabel, entradaOriginal, textoHistorico, "info");
   }
 
-  if (!produto) return mostrarErro("Produto não encontrado no estoque cadastrado.");
+  if (!produto){
+    return mostrarErro(resultado.motor === "ia"
+      ? "A IA não identificou com segurança um produto cadastrado. Confira a frase ou cadastre o produto em “+ Novo produto”."
+      : "Produto não encontrado no estoque cadastrado.");
+  }
 
   const mov = resultado.movimentacao;
 
@@ -174,7 +193,7 @@ function aplicarResultado(resultado, origemLabel, entradaOriginal){
   } else if (mov === "ESTOQUE_ESGOTADO"){
     linhas.push({ html: `Problema identificado: ESTOQUE ESGOTADO` });
     if (produto.quantidade === 0){
-      mostrarInformacao(`Recomendação da IA: ${gerarRecomendacao(produto)}`,
+      mostrarInformacao(`Recomendação:${gerarRecomendacao(produto)}`,
         `${produto.nome} já está esgotado. ${gerarRecomendacao(produto)}`);
     } else {
       // Antes, o estoque era zerado automaticamente. Agora vira uma proposta.
@@ -182,7 +201,7 @@ function aplicarResultado(resultado, origemLabel, entradaOriginal){
     }
 
   } else if (mov === "ESTOQUE_CRITICO" || mov === "REPOSICAO"){
-    mostrarInformacao(`Recomendação da IA: ${gerarRecomendacao(produto)}`,
+    mostrarInformacao(`Recomendação:${gerarRecomendacao(produto)}`,
       `${produto.nome}: ${gerarRecomendacao(produto)}`);
 
   } else if (mov === "CONSULTA"){
@@ -247,7 +266,7 @@ function confirmarMovimentacao(){
   linhas.push({ html: DESCRICAO_MOVIMENTACAO[pendente.tipo](pendente.quantidade) });
   linhas.push({ html: `Novo estoque: ${produto.quantidade}` });
   linhas.push({ html: linhaStatus(produto) });
-  if (pendente.tipo === "ZERAR") linhas.push({ html: `Recomendação da IA: ${gerarRecomendacao(produto)}` });
+  if (pendente.tipo === "ZERAR") linhas.push({ html: `Recomendação:${gerarRecomendacao(produto)}` });
   linhas.push({ html: `✔ Movimentação confirmada pelo usuário.`, cls: 'r-ok' });
   printReceipt(linhas);
 
@@ -295,25 +314,108 @@ document.querySelectorAll('.example-chip').forEach(chip => {
   });
 });
 
+/* =======================================================
+   IA DE TEXTO (Groq) — fluxo na tela
+   ======================================================= */
+const botaoProcessar = document.getElementById('btn-processar');
+
+// Desativa o botão enquanto a IA responde (evita cliques repetidos).
+function definirBotaoOcupado(ocupado){
+  botaoProcessar.disabled = ocupado;
+  botaoProcessar.classList.toggle('ocupado', ocupado);
+  botaoProcessar.querySelector('.rotulo').textContent = ocupado ? "Consultando IA…" : "Processar com IA";
+}
+
+function mostrarCarregando(origemLabel, mensagem){
+  printReceipt([
+    { html: `${origemLabel} — PROCESSANDO`, cls: 'r-title' },
+    { html: mensagem, cls: 'r-carregando' },
+  ]);
+}
+
+// Falha na IA: explica o problema em linguagem simples. Nada é inventado.
+function mostrarErroIA(origemLabel, entrada, erro){
+  const mensagem = mensagemErroIA(erro);
+  printReceipt([
+    { html: `${origemLabel} — FALHA NA IA`, cls: 'r-title' },
+    { html: `[ERRO] ${mensagem}` },
+    { html: `Nenhuma alteração foi feita no estoque.`, cls: 'r-empty' },
+  ]);
+  registrarHistorico(origemLabel, entrada, `Falha na IA: ${mensagem}`, "erro");
+}
+
+// A IA identificou que o pedido não tem relação com o estoque.
+function mostrarRecusa(origemLabel, entrada, motivo){
+  printReceipt([
+    { html: `${origemLabel} — FORA DO ESCOPO`, cls: 'r-title' },
+    { html: `A IA recusou o pedido: ${escaparHTML(motivo)}` },
+    { html: `O StockAI só interpreta movimentações e consultas de estoque dos produtos cadastrados.`, cls: 'r-empty' },
+  ]);
+  registrarHistorico(origemLabel, entrada, `Recusado: ${motivo}`, "recusado");
+}
+
+// Alternativa SEM IA, sempre por escolha explícita do usuário e com rótulo claro.
+function oferecerRegrasLocais(texto){
+  const acoes = document.createElement('div');
+  acoes.className = 'r-actions';
+  acoes.innerHTML = `<button type="button" class="r-btn cancelar" id="btn-regras">Usar regras locais (sem IA)</button>`;
+  receipt.appendChild(acoes);
+  document.getElementById('btn-regras').addEventListener('click', () => {
+    aplicarResultado(interpretarComRegrasLocais(texto), "TEXTO", texto);
+  });
+}
+
+async function processarEntradaDeTexto(texto){
+  if (!temChave("groq")){
+    printReceipt([
+      { html: 'TEXTO — IA NÃO CONFIGURADA', cls: 'r-title' },
+      { html: 'A interpretação por IA precisa da chave do Groq (painel “00 Chaves de API”).' },
+      { html: 'Sem a chave, você pode usar as regras locais da Sprint 1, que só entendem frases simples sobre camisetas, calças, moletons e polos.', cls: 'r-empty' },
+    ]);
+    oferecerRegrasLocais(texto);
+    return;
+  }
+
+  descartarPendente();
+  mostrarCarregando("TEXTO", "Enviando a frase ao Groq para interpretação…");
+  definirBotaoOcupado(true);
+  try {
+    const resultado = await interpretarFraseComIA(texto);
+    registrarValidacaoChave("groq", true);
+    if (resultado.foraDoEscopo){
+      mostrarRecusa("TEXTO", texto, resultado.motivoRecusa);
+    } else {
+      aplicarResultado(resultado, "TEXTO", texto);
+    }
+  } catch (erro){
+    // Detalhe técnico só no console (F12), nunca com a chave
+    console.warn("StockAI · IA de texto:", erro.codigo || erro.name, erro.detalheTecnico || erro.message);
+    if (erro.codigo === "chave_invalida") registrarValidacaoChave("groq", false);
+    mostrarErroIA("TEXTO", texto, erro);
+    oferecerRegrasLocais(texto);
+  } finally {
+    definirBotaoOcupado(false);
+  }
+}
+
 /* ---- Botão processar ---- */
-document.getElementById('btn-processar').addEventListener('click', () => {
+botaoProcessar.addEventListener('click', async () => {
   const activeTab = document.querySelector('.tab-btn.active').dataset.tab;
 
   if (activeTab === 'texto'){
     const texto = document.getElementById('texto-input').value.trim();
     if (!texto){ printReceipt([{ html:'Nenhum texto informado', cls:'r-title'}, {html:'Digite uma frase sobre o estoque para processar.', cls:'r-empty'}]); return; }
     if (texto.length > LIMITE_TEXTO){ printReceipt([{ html:'Texto muito longo', cls:'r-title'}, {html:`Use no máximo ${LIMITE_TEXTO} caracteres (atual: ${texto.length}).`, cls:'r-empty'}]); return; }
-    const resultado = processarTextoIA(texto);
-    aplicarResultado(resultado, "TEXTO", texto);
+    await processarEntradaDeTexto(texto);
   }
 
+  // Áudio ainda usa transcrição manual + regras locais. Será substituído na Etapa 3 (Whisper).
   if (activeTab === 'audio'){
     const caminho = document.getElementById('audio-caminho').value.trim();
     let transcricao = document.getElementById('audio-transcricao').value.trim();
     if (!caminho){ printReceipt([{ html:'Nenhum arquivo informado', cls:'r-title'}, {html:'Informe o caminho do áudio.', cls:'r-empty'}]); return; }
     if (!transcricao) transcricao = "Chegaram 15 camisetas pretas tamanho M.";
-    const resultado = processarTextoIA(transcricao);
-    resultado.confianca = 91;
+    const resultado = interpretarComRegrasLocais(transcricao);
     aplicarResultado(resultado, "ÁUDIO", transcricao);
   }
 
