@@ -145,5 +145,12 @@ campoArquivoAudio.addEventListener('change', () => {
   definirAudioSelecionado(arquivo, arquivo.name, "arquivo");
 });
 
+// Alguns navegadores embutidos (ex.: o navegador interno do VS Code) gravam, mas não
+// conseguem tocar a prévia. O áudio continua válido; só avisamos o usuário.
+previaAudio.addEventListener('error', () => {
+  if (!audioSelecionado) return;
+  mostrarStatusAudio("✔ Áudio pronto. A prévia não pode ser tocada neste navegador, mas o áudio será enviado normalmente. Para ouvir, use o Edge ou o Chrome.", "ok");
+});
+
 botaoGravar.addEventListener('click', iniciarGravacao);
 botaoParar.addEventListener('click', pararGravacao);
