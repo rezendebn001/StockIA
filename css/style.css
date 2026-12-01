@@ -399,3 +399,111 @@ footer{
   max-width:1180px; margin: 34px auto 0; text-align:center;
   font-family:'Space Mono', monospace; font-size:11px; color:var(--ink-soft);
 }
+
+/* ============================================================
+   SPRINT 3 — novos componentes
+   Reutilizam as mesmas variáveis de cor e fontes acima.
+   ============================================================ */
+
+/* Campos novos seguem o mesmo estilo dos campos de texto existentes */
+input[type="password"], input[type="number"]{
+  width:100%;
+  font-family:'Work Sans', sans-serif;
+  font-size:14.5px;
+  color:var(--ink);
+  background:#fffdf7;
+  border:1px solid var(--line-strong);
+  border-radius: var(--radius);
+  padding:11px 12px;
+}
+select:focus-visible{ outline: 2px solid var(--blue); outline-offset: 2px; }
+
+/* ---------- CHAVES DE API ---------- */
+.config-card{ padding: 18px 22px; margin-bottom: 20px; }
+.config-card > summary{ cursor:pointer; list-style:none; margin:0; }
+.config-card > summary::-webkit-details-marker{ display:none; }
+.config-card > summary::after{ content:"▸"; margin-left:auto; color:var(--ink-soft); }
+.config-card[open] > summary::after{ content:"▾"; }
+.config-card[open] > summary{ margin-bottom:4px; }
+.config-resumo{
+  font-family:'Space Mono', monospace; font-size:10.5px; font-weight:400;
+  text-transform:uppercase; letter-spacing:.05em; color:var(--ink-soft);
+}
+.config-grid{ display:grid; grid-template-columns: 1fr 1fr; gap: 0 22px; }
+@media (max-width:700px){ .config-grid{ grid-template-columns: 1fr; } }
+.key-row{ display:flex; gap:6px; }
+.key-row input{ flex:1; min-width:0; font-family:'Space Mono', monospace; font-size:13px; }
+.key-toggle{
+  font-family:'Space Mono', monospace; font-size:11px; text-transform:uppercase;
+  border:1px solid var(--line-strong); background:var(--paper-dim); color:var(--ink-soft);
+  border-radius: var(--radius); padding:0 12px; cursor:pointer;
+}
+.key-toggle:hover{ border-color: var(--ink-soft); }
+.key-status{
+  display:inline-block; margin-top:8px;
+  font-family:'Space Mono', monospace; font-size:10.5px;
+  text-transform:uppercase; letter-spacing:.05em;
+  padding:3px 8px; border-radius:999px;
+}
+.key-status.vazia{ background:#e7e3d3; color:#8a8570; }
+.key-status.alerta{ background:var(--gold-bg); color:var(--gold); }
+.key-status.ok{ background:var(--green-bg); color:var(--green); }
+.config-card a{ color: var(--blue); }
+.security-note{
+  margin-top:14px; padding:12px 14px;
+  border:1px dashed var(--line-strong); border-radius: var(--radius);
+  background: var(--paper-dim);
+  font-size:13px; line-height:1.55; color:var(--ink-soft);
+}
+.security-note strong{ color: var(--ink); }
+.config-actions{ margin-top:12px; display:flex; justify-content:flex-end; }
+
+/* ---------- CONFIRMAÇÃO HUMANA NO RECIBO ---------- */
+.receipt .r-aviso{
+  background: var(--gold-bg); color: var(--gold);
+  padding:6px 10px; border-radius:3px; margin-top:6px; line-height:1.55;
+}
+.receipt .r-ok{ color: var(--green); font-weight:700; }
+.r-actions{ display:flex; gap:10px; margin-top:14px; flex-wrap:wrap; }
+.r-btn{
+  flex:1 1 120px;
+  font-family:'Oswald', sans-serif; font-size:14px; font-weight:600;
+  text-transform:uppercase; letter-spacing:.05em;
+  padding:10px 12px; border-radius: var(--radius); cursor:pointer;
+  border:1px solid var(--line-strong);
+}
+.r-btn.confirmar{ background: var(--green); border-color: var(--green); color:#fffdf6; }
+.r-btn.confirmar:hover{ filter: brightness(1.1); }
+.r-btn.cancelar{ background: transparent; color: var(--ink); }
+.r-btn.cancelar:hover{ background: var(--paper-dim); }
+
+/* ---------- CADASTRO DE PRODUTO ---------- */
+.rack-actions{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.report-btn.discreto{ border-style:dashed; color: var(--ink-soft); }
+.cadastro-panel{ display:none; padding:22px; margin-bottom:16px; }
+.cadastro-panel.open{ display:block; }
+.form-grid{ display:grid; grid-template-columns: repeat(5, 1fr); gap: 0 12px; }
+@media (max-width:880px){ .form-grid{ grid-template-columns: 1fr 1fr; } }
+@media (max-width:480px){ .form-grid{ grid-template-columns: 1fr; } }
+.form-msg{ min-height:20px; margin:12px 0 0; font-size:13px; }
+.form-msg.erro{ color: var(--rust); }
+.form-msg.ok{ color: var(--green); }
+.cadastro-panel .primary-btn{ margin-top:8px; }
+
+/* ---------- HISTÓRICO ---------- */
+.historico-panel{ margin-top:20px; padding:22px 24px; }
+.historico-panel .rack-header{ margin-bottom:0; }
+.historico-panel .card-title{ margin:0; }
+.historico-lista{ list-style:none; margin:12px 0 0; padding:0; max-height:420px; overflow-y:auto; }
+.h-item{ border-top:1px dashed var(--line-strong); padding:10px 2px; }
+.h-item:first-child{ border-top:none; }
+.h-top{
+  display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+  font-family:'Space Mono', monospace; font-size:11px;
+}
+.h-top .badge{ display:inline-block; padding:1px 7px; border-radius:3px; font-weight:700; font-size:10.5px; }
+.h-origem{ font-weight:700; letter-spacing:.05em; }
+.h-data{ margin-left:auto; color: var(--ink-soft); }
+.h-entrada{ font-size:13.5px; margin-top:4px; overflow-wrap:anywhere; }
+.h-resultado{ font-family:'Space Mono', monospace; font-size:12px; color: var(--ink-soft); margin-top:2px; overflow-wrap:anywhere; }
+.h-vazio{ font-style:italic; color: var(--ink-soft); font-size:13px; padding:8px 0; }

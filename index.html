@@ -24,6 +24,43 @@
     </div>
   </header>
 
+  <!-- CONFIGURAÇÃO DAS CHAVES DE API (Sprint 3) -->
+  <details class="card config-card" id="config-card" open>
+    <summary class="card-title"><span class="num">00</span> Chaves de API <span class="config-resumo" id="config-resumo"></span></summary>
+    <p class="hint">As funcionalidades de IA dependem destas chaves. Sem elas, o StockAI continua funcionando apenas com as regras locais.</p>
+
+    <div class="config-grid">
+      <div>
+        <label class="field-label" for="chave-groq">Groq — texto e áudio</label>
+        <div class="key-row">
+          <input type="password" id="chave-groq" autocomplete="off" spellcheck="false" placeholder="gsk_...">
+          <button type="button" class="key-toggle" data-alvo="chave-groq">Mostrar</button>
+        </div>
+        <span class="key-status vazia" id="status-groq">Não configurada</span>
+        <p class="hint">Crie uma chave gratuita em <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a></p>
+      </div>
+      <div>
+        <label class="field-label" for="chave-gemini">Google Gemini — imagem</label>
+        <div class="key-row">
+          <input type="password" id="chave-gemini" autocomplete="off" spellcheck="false" placeholder="AIza...">
+          <button type="button" class="key-toggle" data-alvo="chave-gemini">Mostrar</button>
+        </div>
+        <span class="key-status vazia" id="status-gemini">Não configurada</span>
+        <p class="hint">Crie uma chave gratuita em <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a></p>
+      </div>
+    </div>
+
+    <div class="security-note">
+      <strong>Segurança:</strong> as chaves ficam apenas na memória desta página — não são salvas no navegador,
+      não entram no histórico e são apagadas ao recarregar. Como o StockAI roda direto no navegador, a chave
+      é enviada do seu computador ao provedor e pode ser vista nas ferramentas do desenvolvedor (F12).
+      Use somente chaves de teste, com limite de uso.
+    </div>
+    <div class="config-actions">
+      <button type="button" class="report-btn" id="btn-apagar-chaves">Apagar chaves da memória</button>
+    </div>
+  </details>
+
   <div class="grid">
     <!-- INPUT -->
     <section class="card input-card">
@@ -86,11 +123,46 @@
   <section class="rack-section">
     <div class="rack-header">
       <h2>Estoque atual</h2>
-      <div style="display:flex; align-items:center; gap:14px;">
+      <div class="rack-actions">
         <span class="count" id="rack-count"></span>
+        <button class="report-btn" id="btn-novo-produto">+ Novo produto</button>
         <button class="report-btn" id="btn-report">Relatório inteligente</button>
+        <button class="report-btn discreto" id="btn-restaurar" title="Substitui o estoque atual pelos 6 produtos de exemplo">Restaurar exemplo</button>
       </div>
     </div>
+
+    <!-- CADASTRO DE PRODUTO (Sprint 3) -->
+    <section class="card cadastro-panel" id="cadastro-panel">
+      <h3 class="card-title"><span class="num">+</span> Cadastro de produto</h3>
+      <form id="form-cadastro" novalidate>
+        <div class="form-grid">
+          <div>
+            <label class="field-label" for="cad-categoria">Categoria</label>
+            <input type="text" id="cad-categoria" list="lista-categorias" maxlength="30" placeholder="Ex: Camiseta">
+          </div>
+          <div>
+            <label class="field-label" for="cad-cor">Cor</label>
+            <input type="text" id="cad-cor" maxlength="30" placeholder="Ex: Verde">
+          </div>
+          <div>
+            <label class="field-label" for="cad-tamanho">Tamanho</label>
+            <input type="text" id="cad-tamanho" maxlength="30" placeholder="Ex: GG ou 40">
+          </div>
+          <div>
+            <label class="field-label" for="cad-quantidade">Quantidade inicial</label>
+            <input type="number" id="cad-quantidade" min="0" max="100000" step="1" placeholder="0">
+          </div>
+          <div>
+            <label class="field-label" for="cad-minimo">Estoque mínimo</label>
+            <input type="number" id="cad-minimo" min="0" max="100000" step="1" placeholder="5">
+          </div>
+        </div>
+        <datalist id="lista-categorias"></datalist>
+        <p class="form-msg" id="cadastro-msg" role="status"></p>
+        <button type="submit" class="primary-btn"><span class="stamp"></span> Cadastrar produto</button>
+      </form>
+    </section>
+
     <div class="tag-grid" id="tag-grid"></div>
   </section>
 
@@ -101,13 +173,27 @@
     <div class="critical-box" id="critical-box"></div>
   </section>
 
+  <!-- HISTÓRICO DA SESSÃO (Sprint 3) -->
+  <section class="card historico-panel">
+    <div class="rack-header">
+      <h3 class="card-title"><span class="num">H</span> Histórico de interações</h3>
+      <button class="report-btn" id="btn-limpar-historico">Limpar histórico</button>
+    </div>
+    <p class="hint">Registro do que foi feito neste navegador (últimas 50 interações). Chaves de API nunca são registradas.</p>
+    <ul class="historico-lista" id="historico-lista"></ul>
+  </section>
+
 </div>
 
 <footer>StockAI — versão acadêmica. Processamento de IA simulado por regras locais, sem chamadas a serviços externos.</footer>
 
 <!-- Scripts: a ORDEM importa. Cada arquivo usa funções dos anteriores. -->
-<script src="js/dados.js"></script>
-<script src="js/regras-locais.js"></script>
-<script src="js/interface.js"></script>
+<script src="js/utils.js"></script>         <!-- funções auxiliares (segurança, datas, armazenamento) -->
+<script src="js/dados.js"></script>         <!-- produtos, cadastro e movimentações -->
+<script src="js/regras-locais.js"></script> <!-- regras da Sprint 1 (não é IA) -->
+<script src="js/config.js"></script>        <!-- chaves de API (somente em memória) -->
+<script src="js/historico.js"></script>     <!-- histórico de interações -->
+<script src="js/interface.js"></script>     <!-- tela e eventos -->
+
 </body>
 </html>
