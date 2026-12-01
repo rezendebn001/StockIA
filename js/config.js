@@ -67,7 +67,8 @@ function situacaoDaChave(provedor){
   if (validacaoChaves[provedor] === false) return { classe: "erro", texto: "Recusada pelo provedor" };
   if (validacaoChaves[provedor] === true) return { classe: "ok", texto: "Funcionando" };
   if (!chave.startsWith(formato.prefixo) || chave.length < formato.tamanhoMinimo){
-    return { classe: "alerta", texto: "Formato incomum — confira a chave" };
+    // É só um alerta: provedores mudam o formato das chaves. A chave será testada mesmo assim.
+    return { classe: "alerta", texto: "Formato diferente do comum — será testada no primeiro uso" };
   }
   return { classe: "ok", texto: "Informada (será testada no primeiro uso)" };
 }
