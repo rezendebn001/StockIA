@@ -32,8 +32,12 @@ const FORMATO_CHAVES = {
 // null = ainda não testada · true = aceita pelo provedor · false = recusada
 const validacaoChaves = { groq: null, gemini: null };
 
+// Chaves de API só usam letras sem acento, números, "_", "-" e ".".
+const CARACTERES_VALIDOS_CHAVE = /^[A-Za-z0-9_.\-]+$/;
+
 function definirChave(provedor, valor){
-  chavesAPI[provedor] = String(valor).trim();
+  // Remove espaços, quebras de linha e caracteres invisíveis que costumam vir junto ao copiar e colar.
+  chavesAPI[provedor] = String(valor).replace(/[\s​-‍﻿]/g, "");
   validacaoChaves[provedor] = null;  // chave nova: ainda não foi testada
 }
 
@@ -64,6 +68,9 @@ function situacaoDaChave(provedor){
   const chave = chavesAPI[provedor];
   const formato = FORMATO_CHAVES[provedor];
   if (!chave) return { classe: "vazia", texto: "Não configurada" };
+  if (!CARACTERES_VALIDOS_CHAVE.test(chave)){
+    return { classe: "erro", texto: "Contém caracteres inválidos (ex.: “…” ou acentos) — copie a chave novamente" };
+  }
   if (validacaoChaves[provedor] === false) return { classe: "erro", texto: "Recusada pelo provedor" };
   if (validacaoChaves[provedor] === true) return { classe: "ok", texto: "Funcionando" };
   if (!chave.startsWith(formato.prefixo) || chave.length < formato.tamanhoMinimo){

@@ -25,6 +25,7 @@ class ErroIA extends Error {
 const MENSAGENS_ERRO_IA = {
   sem_chave:            "Esta função usa IA e precisa de uma chave de API. Informe a chave no painel “00 Chaves de API”.",
   chave_invalida:       "O provedor recusou a chave de API. Confira se ela foi copiada corretamente ou crie uma nova.",
+  chave_malformada:     "A chave de API contém caracteres inválidos (como “…” ou acentos). Copie a chave novamente usando o botão de copiar do site do provedor.",
   limite:               "O limite de uso do plano gratuito foi atingido. Aguarde um minuto e tente novamente.",
   sem_conexao:          "Não foi possível conectar ao serviço de IA. Verifique sua internet e tente novamente.",
   tempo_esgotado:       "O serviço de IA demorou demais para responder. Tente novamente.",
@@ -57,6 +58,9 @@ async function requisicaoIA(url, opcoes){
   } catch (erro){
     // O fetch só "falha" assim quando nem chegou resposta: sem internet, bloqueio ou tempo esgotado
     if (erro.name === "AbortError") throw new ErroIA("tempo_esgotado");
+    // O navegador se recusa a MONTAR o pedido quando a chave tem caracteres proibidos
+    // em cabeçalhos HTTP (ex.: "…" ou quebra de linha). Não é falta de internet.
+    if (/ISO-8859-1|Invalid value|headers/i.test(erro.message)) throw new ErroIA("chave_malformada", erro.message);
     throw new ErroIA("sem_conexao", erro.message);
   } finally {
     clearTimeout(temporizador);
