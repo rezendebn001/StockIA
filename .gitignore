@@ -14,3 +14,7 @@ Thumbs.db
 desktop.ini
 .vscode/
 .claude/settings.local.json
+
+# Material da disciplina e da equipe (fica só no computador)
+enunciado.md
+Guia-de-Estudo-*.docx
