@@ -33,6 +33,8 @@ const MENSAGENS_ERRO_IA = {
   requisicao_invalida:  "O provedor não aceitou o pedido. Tente novamente com outra entrada.",
   resposta_vazia:       "A IA não retornou nenhuma resposta. Tente novamente.",
   resposta_invalida:    "A IA respondeu em um formato inesperado. Tente reformular a entrada.",
+  audio_sem_fala:       "Não foi possível reconhecer fala no áudio. Grave novamente, falando perto do microfone.",
+  audio_longo:          "A transcrição ficou longa demais. Envie um áudio curto, com uma movimentação por vez.",
   desconhecido:         "Ocorreu um erro inesperado ao usar a IA. Tente novamente.",
 };
 

@@ -87,11 +87,17 @@
 
       <!-- AUDIO -->
       <div class="tab-panel" id="panel-audio" style="display:none">
-        <label class="field-label" for="audio-caminho">Caminho do arquivo de áudio</label>
-        <input type="text" id="audio-caminho" placeholder="estoque.wav">
-        <label class="field-label" for="audio-transcricao">Transcrição (ou deixe em branco para simular)</label>
-        <textarea id="audio-transcricao" rows="2" placeholder="Chegaram 15 camisetas pretas tamanho M."></textarea>
-        <p class="hint">Em produção, esta etapa chamaria uma API de Speech-to-Text. Aqui você fornece a transcrição manualmente.</p>
+        <span class="field-label">Gravar pelo microfone</span>
+        <div class="audio-gravacao">
+          <button type="button" class="r-btn gravar" id="btn-gravar">● Gravar</button>
+          <button type="button" class="r-btn cancelar" id="btn-parar" disabled>■ Parar</button>
+          <span class="audio-tempo" id="audio-tempo">00:00 / 00:30</span>
+        </div>
+        <label class="field-label" for="audio-arquivo">Ou envie um arquivo de áudio</label>
+        <input type="file" id="audio-arquivo" accept="audio/*,.mp3,.wav,.m4a,.ogg,.webm,.flac,.mp4,.mpeg,.mpga">
+        <audio id="audio-previa" controls hidden></audio>
+        <p class="audio-status" id="audio-status" role="status"></p>
+        <p class="hint">Usa IA (Groq · Whisper). O áudio é enviado ao provedor para transcrição e não é guardado pelo StockAI. Fale uma movimentação por vez, ex.: “chegaram dez camisetas pretas M”. Não grave dados pessoais.</p>
       </div>
 
       <!-- IMAGEM -->
@@ -186,7 +192,7 @@
 
 </div>
 
-<footer>StockAI — versão acadêmica (Sprint 3). Texto: IA real via Groq quando há chave, ou regras locais sem IA. Áudio e imagem: ainda simulados (próximas etapas).</footer>
+<footer>StockAI — versão acadêmica (Sprint 3). Texto e áudio: IA real via Groq quando há chave (texto também pode usar regras locais, sem IA). Imagem: ainda simulada (próxima etapa).</footer>
 
 <!-- Scripts: a ORDEM importa. Cada arquivo usa funções dos anteriores. -->
 <script src="js/utils.js"></script>         <!-- funções auxiliares (segurança, datas, armazenamento) -->
@@ -196,6 +202,9 @@
 <script src="js/historico.js"></script>     <!-- histórico de interações -->
 <script src="js/ia-comum.js"></script>      <!-- chamada às APIs e tratamento de erros -->
 <script src="js/ia-texto.js"></script>      <!-- IA 1: texto (Groq) -->
+<script src="js/ia-audio.js"></script>      <!-- IA 2: áudio (Groq Whisper) -->
+<script src="js/gravador.js"></script>      <!-- gravação pelo microfone -->
+
 <script src="js/interface.js"></script>     <!-- tela e eventos -->
 
 </body>

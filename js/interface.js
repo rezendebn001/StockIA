@@ -133,6 +133,8 @@ function aplicarResultado(resultado, origemLabel, entradaOriginal){
   const linhas = [
     { html: `${origemLabel} — ${MOTORES[resultado.motor] || "PROCESSAMENTO"}`, cls: 'r-title' },
   ];
+  // Entrada por voz: mostra o que o Whisper entendeu, para o usuário conferir.
+  if (resultado.transcricao) linhas.push({ html: `Transcrição (Whisper): “${escaparHTML(resultado.transcricao)}”` });
 
   // A IA já devolve o id do produto; as regras locais precisam procurar pelo nome.
   const produto = resultado.motor === "ia"
@@ -152,7 +154,10 @@ function aplicarResultado(resultado, origemLabel, entradaOriginal){
   if (resultado.motor === "regras") linhas.push({ html: `Pontuação das regras: ${resultado.confianca}%` });
   if (resultado.explicacao) linhas.push({ html: `Explicação da IA: ${escaparHTML(resultado.explicacao)}` });
   if (resultado.motor === "ia"){
-    linhas.push({ html: `🤖 Interpretação gerada por IA (${MODELO_TEXTO}). Pode conter erros — confira antes de confirmar.`, cls: 'r-ia-aviso' });
+    const aviso = resultado.transcricao
+      ? `🤖 Transcrição (${MODELO_AUDIO}) e interpretação (${MODELO_TEXTO}) geradas por IA. Podem conter erros — confira antes de confirmar.`
+      : `🤖 Interpretação gerada por IA (${MODELO_TEXTO}). Pode conter erros — confira antes de confirmar.`;
+    linhas.push({ html: aviso, cls: 'r-ia-aviso' });
   }
   linhas.push({ html: '', cls: 'r-divider' });
 
@@ -334,10 +339,11 @@ function mostrarCarregando(origemLabel, mensagem){
 }
 
 // Falha na IA: explica o problema em linguagem simples. Nada é inventado.
-function mostrarErroIA(origemLabel, entrada, erro){
+// "servico" indica qual etapa falhou (ex.: "TRANSCRIÇÃO" no fluxo de áudio).
+function mostrarErroIA(origemLabel, entrada, erro, servico = "IA"){
   const mensagem = mensagemErroIA(erro);
   printReceipt([
-    { html: `${origemLabel} — FALHA NA IA`, cls: 'r-title' },
+    { html: `${origemLabel} — FALHA NA ${servico}`, cls: 'r-title' },
     { html: `[ERRO] ${mensagem}` },
     { html: `Nenhuma alteração foi feita no estoque.`, cls: 'r-empty' },
   ]);
@@ -348,6 +354,7 @@ function mostrarErroIA(origemLabel, entrada, erro){
 function mostrarRecusa(origemLabel, entrada, motivo){
   printReceipt([
     { html: `${origemLabel} — FORA DO ESCOPO`, cls: 'r-title' },
+    { html: `Entrada analisada: “${escaparHTML(entrada)}”` },
     { html: `A IA recusou o pedido: ${escaparHTML(motivo)}` },
     { html: `O StockAI só interpreta movimentações e consultas de estoque dos produtos cadastrados.`, cls: 'r-empty' },
   ]);
@@ -398,6 +405,57 @@ async function processarEntradaDeTexto(texto){
   }
 }
 
+/* =======================================================
+   IA DE ÁUDIO (Whisper) + IA DE TEXTO — duas IAs em sequência
+   ======================================================= */
+async function processarEntradaDeAudio(){
+  if (!audioSelecionado){
+    printReceipt([
+      { html: 'Nenhum áudio informado', cls: 'r-title' },
+      { html: 'Grave pelo microfone ou escolha um arquivo de áudio.', cls: 'r-empty' },
+    ]);
+    return;
+  }
+  if (!temChave("groq")){
+    printReceipt([
+      { html: 'ÁUDIO — IA NÃO CONFIGURADA', cls: 'r-title' },
+      { html: 'A transcrição de voz precisa da chave do Groq (painel “00 Chaves de API”).' },
+      { html: 'Não há alternativa sem IA para áudio: o StockAI não transcreve fala sozinho.', cls: 'r-empty' },
+    ]);
+    return;
+  }
+
+  descartarPendente();
+  definirBotaoOcupado(true);
+  let transcricao = "";
+  try {
+    // 1ª IA: voz → texto
+    mostrarCarregando("ÁUDIO", "Enviando o áudio ao Groq (Whisper) para transcrição…");
+    transcricao = await transcreverAudio(audioSelecionado.blob, audioSelecionado.nome);
+    registrarValidacaoChave("groq", true);
+    if (transcricao.length > LIMITE_TEXTO) throw new ErroIA("audio_longo");
+
+    // 2ª IA: texto → movimentação
+    mostrarCarregando("ÁUDIO", `Transcrição: “${escaparHTML(transcricao)}”<br>Interpretando com a IA de texto…`);
+    const resultado = await interpretarFraseComIA(transcricao);
+    resultado.transcricao = transcricao;
+    if (resultado.foraDoEscopo){
+      mostrarRecusa("ÁUDIO", transcricao, resultado.motivoRecusa);
+    } else {
+      aplicarResultado(resultado, "ÁUDIO", transcricao);
+    }
+  } catch (erro){
+    console.warn("StockAI · IA de áudio:", erro.codigo || erro.name, erro.detalheTecnico || erro.message);
+    if (erro.codigo === "chave_invalida") registrarValidacaoChave("groq", false);
+    // Diz em qual das duas IAs o problema aconteceu
+    const etapa = transcricao ? "IA DE TEXTO" : "TRANSCRIÇÃO";
+    const entrada = transcricao || `[áudio: ${audioSelecionado.nome}]`;
+    mostrarErroIA("ÁUDIO", entrada, erro, etapa);
+  } finally {
+    definirBotaoOcupado(false);
+  }
+}
+
 /* ---- Botão processar ---- */
 botaoProcessar.addEventListener('click', async () => {
   const activeTab = document.querySelector('.tab-btn.active').dataset.tab;
@@ -409,14 +467,8 @@ botaoProcessar.addEventListener('click', async () => {
     await processarEntradaDeTexto(texto);
   }
 
-  // Áudio ainda usa transcrição manual + regras locais. Será substituído na Etapa 3 (Whisper).
   if (activeTab === 'audio'){
-    const caminho = document.getElementById('audio-caminho').value.trim();
-    let transcricao = document.getElementById('audio-transcricao').value.trim();
-    if (!caminho){ printReceipt([{ html:'Nenhum arquivo informado', cls:'r-title'}, {html:'Informe o caminho do áudio.', cls:'r-empty'}]); return; }
-    if (!transcricao) transcricao = "Chegaram 15 camisetas pretas tamanho M.";
-    const resultado = interpretarComRegrasLocais(transcricao);
-    aplicarResultado(resultado, "ÁUDIO", transcricao);
+    await processarEntradaDeAudio();
   }
 
   if (activeTab === 'imagem'){

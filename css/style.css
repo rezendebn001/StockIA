@@ -524,3 +524,27 @@ select:focus-visible{ outline: 2px solid var(--blue); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce){
   .primary-btn.ocupado .stamp{ animation:none; }
 }
+
+/* ---------- IA DE ÁUDIO (Etapa 3) ---------- */
+.audio-gravacao{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.audio-gravacao .r-btn{ flex:0 1 130px; }
+.r-btn.gravar{ background: var(--rust); border-color: var(--rust); color:#fffdf6; }
+.r-btn.gravar:hover{ filter: brightness(1.1); }
+.r-btn:disabled{ opacity:.45; cursor:not-allowed; filter:none; }
+.r-btn.gravar.gravando{ opacity:1; animation: pulsar 1.2s ease-in-out infinite; }
+@keyframes pulsar{
+  0%, 100%{ box-shadow: 0 0 0 0 rgba(168,58,48,0.45); }
+  50%{ box-shadow: 0 0 0 7px rgba(168,58,48,0); }
+}
+@media (prefers-reduced-motion: reduce){ .r-btn.gravar.gravando{ animation:none; } }
+.audio-tempo{ font-family:'Space Mono', monospace; font-size:12px; color: var(--ink-soft); }
+input[type="file"]{
+  width:100%; font-family:'Work Sans', sans-serif; font-size:13.5px; color: var(--ink);
+  background:#fffdf7; border:1px dashed var(--line-strong); border-radius: var(--radius);
+  padding:10px 12px;
+}
+#audio-previa{ width:100%; margin-top:12px; }
+.audio-status{ min-height:18px; margin:10px 0 0; font-size:13px; }
+.audio-status.ok{ color: var(--green); }
+.audio-status.erro{ color: var(--rust); }
+.audio-status.gravando{ color: var(--rust); font-weight:600; }
